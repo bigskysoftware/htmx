@@ -363,6 +363,39 @@ describe('__getRequestQueue / RequestQueue unit tests', function() {
         assert.equal(htmx.__getRequestQueue(a), htmx.__getRequestQueue(b))
     })
 
+    it('queue last drops the queued request it replaces', function () {
+        let div = createProcessedHTML('<div hx-get="/test"></div>')
+        let queue = htmx.__getRequestQueue(div)
+        let dropped = []
+        let kept = () => {}
+        let evicted = () => {}
+        evicted.drop = () => dropped.push('evicted')
+        kept.drop = () => dropped.push('kept')
+
+        queue.admit('queue last', () => {}, noop)
+        queue.admit('queue last', evicted, noop)
+        queue.admit('queue last', kept, noop)
+
+        assert.deepEqual(dropped, ['evicted'])
+    })
+
+    it('replace drops queued requests it clears', function () {
+        let div = createProcessedHTML('<div hx-get="/test"></div>')
+        let queue = htmx.__getRequestQueue(div)
+        let dropped = []
+        let first = () => {}
+        let second = () => {}
+        first.drop = () => dropped.push(1)
+        second.drop = () => dropped.push(2)
+
+        queue.admit('queue all', () => {}, noop)
+        queue.admit('queue all', first, noop)
+        queue.admit('queue all', second, noop)
+        queue.admit('replace', () => {}, noop)
+
+        assert.deepEqual(dropped, [1, 2])
+    })
+
     it('replace strategy clears queued requests when aborting current', function () {
         let div = createProcessedHTML('<div hx-get="/test"></div>')
         let queue = htmx.__getRequestQueue(div)
