@@ -98,7 +98,7 @@ var htmx = (() => {
                 return "run"
             }
             if (strategy === "replace" || (strategy !== "abort" && this.#current.strategy === "abort")) {
-                this.#queue = []
+                this.#discardQueued()
                 this.#current.abort?.()
                 this.#current = {strategy, abort: abortRequest}
                 return "run"
@@ -106,7 +106,8 @@ var htmx = (() => {
             if (strategy === "queue all") {
                 this.#queue.push(runRequest)
             } else if (strategy === "queue last") {
-                this.#queue = [runRequest]
+                this.#discardQueued()
+                this.#queue.push(runRequest)
             } else if (strategy !== "abort" && strategy !== "drop" && this.#queue.length === 0) {
                 // default queue first
                 this.#queue.push(runRequest)
@@ -120,6 +121,13 @@ var htmx = (() => {
             if (this.#current?.abort !== abortRequest) return
             this.#current = null    // free current slot
             this.#queue.shift()?.() // run next request
+        }
+
+        // Resolve promises for calls that will never run (queue last, replace).
+        #discardQueued() {
+            let queued = this.#queue
+            this.#queue = []
+            for (let run of queued) run.drop?.()
         }
 
         abort() {
@@ -552,11 +560,18 @@ var htmx = (() => {
 
             let abortRequest = () => ctx.request?.abort?.()
 
-            if (requestQueue.admit(
-                syncStrategy,
-                () => this.__issueRequest(ctx), // run when ready
-                abortRequest                  // abort if replaced
-            ) !== "run") return
+            // The promise returned to the caller has to be the one for the
+            // request that actually runs. A queued call used to return before
+            // that request was sent. If the queue later drops it, settle now.
+            let resolveQueued
+            let whenQueued = new Promise(resolve => { resolveQueued = resolve })
+            let runQueued = () => resolveQueued(this.__issueRequest(ctx))
+            runQueued.drop = () => resolveQueued()
+
+            let admission = requestQueue.admit(syncStrategy, runQueued, abortRequest)
+            if (admission === "queued") return whenQueued
+            resolveQueued()
+            if (admission !== "run") return
 
             ctx.status = "issuing"
             ctx.indicators ??= [];

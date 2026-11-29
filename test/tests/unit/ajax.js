@@ -467,3 +467,201 @@ describe('ajax() unit Tests', function() {
         }
     });
 });
+
+describe('ajax() promise follows hx-sync', function() {
+    beforeEach(function() {
+        setupTest();
+    });
+
+    afterEach(function() {
+        cleanupTest();
+    });
+
+    function syncedPage(sync) {
+        const root = createProcessedHTML(
+            `<div><button id="src" hx-sync="${sync}">Source</button><main id="out">initial</main></div>`
+        );
+        const source = root.querySelector('#src');
+        const target = root.querySelector('#out');
+        const get = path => htmx.ajax('GET', path, {source, target, swap: 'innerHTML'});
+        return {source, target, get};
+    }
+
+    function callsTo(path) {
+        return fetchMock.getCalls().filter(call => String(call.url).includes(path)).length;
+    }
+
+    it('queue all fulfills a queued call only after that response is swapped', async function() {
+        const seqA = mockSequentialResponses('GET', '/a', 'A');
+        const seqB = mockSequentialResponses('GET', '/b', 'B');
+        const {target, get} = syncedPage('this:queue all');
+
+        const pendingA = get('/a');
+        let seen = null;
+        const pendingB = get('/b').then(() => { seen = target.textContent; });
+
+        await htmx.timeout(1);
+        assert.isNull(seen);
+        assert.equal(callsTo('/b'), 0);
+        assert.equal(target.textContent, 'initial');
+
+        await seqA.next();
+        await pendingA;
+        assert.equal(target.textContent, 'A');
+        assert.isNull(seen);
+        assert.equal(callsTo('/b'), 1);
+        assert.equal(seqB.pendingCount, 1);
+
+        await seqB.next();
+        await pendingB;
+        assert.equal(seen, 'B');
+        assert.equal(target.textContent, 'B');
+    });
+
+    it('queue first waits for the retained call and settles the dropped one', async function() {
+        const seqA = mockSequentialResponses('GET', '/a', 'A');
+        const seqB = mockSequentialResponses('GET', '/b', 'B');
+        mockSequentialResponses('GET', '/c', 'C');
+        const {target, get} = syncedPage('this:queue first');
+
+        const pendingA = get('/a');
+        let seen = null;
+        const pendingB = get('/b').then(() => { seen = target.textContent; });
+        let dropped = false;
+        const pendingC = get('/c').then(() => { dropped = true; });
+
+        await pendingC;
+        assert.isTrue(dropped);
+        assert.equal(callsTo('/c'), 0);
+        assert.isNull(seen);
+
+        await seqA.next();
+        await pendingA;
+        assert.equal(target.textContent, 'A');
+        assert.isNull(seen);
+        assert.equal(seqB.pendingCount, 1);
+
+        await seqB.next();
+        await pendingB;
+        assert.equal(seen, 'B');
+    });
+
+    it('queue last settles the call it evicts and waits for the one it keeps', async function() {
+        const seqA = mockSequentialResponses('GET', '/a', 'A');
+        mockSequentialResponses('GET', '/b', 'B');
+        const seqC = mockSequentialResponses('GET', '/c', 'C');
+        const {target, get} = syncedPage('this:queue last');
+
+        const pendingA = get('/a');
+        let evicted = false;
+        const pendingB = get('/b').then(() => { evicted = true; });
+        let seen = null;
+        const pendingC = get('/c').then(() => { seen = target.textContent; });
+
+        await pendingB;
+        assert.isTrue(evicted);
+        assert.equal(callsTo('/b'), 0);
+        await htmx.timeout(1);
+        assert.isNull(seen);
+        assert.equal(callsTo('/c'), 0);
+
+        await seqA.next();
+        await pendingA;
+        assert.equal(target.textContent, 'A');
+        assert.isNull(seen);
+        assert.equal(callsTo('/b'), 0);
+        assert.equal(seqC.pendingCount, 1);
+
+        await seqC.next();
+        await pendingC;
+        assert.equal(seen, 'C');
+    });
+
+    it('drop fulfills the ignored call while the first request is still in flight', async function() {
+        const seqA = mockSequentialResponses('GET', '/a', 'A');
+        mockSequentialResponses('GET', '/b', 'B');
+        const {target, get} = syncedPage('this:drop');
+
+        const pendingA = get('/a');
+        const pendingB = get('/b');
+        await pendingB;
+        assert.equal(target.textContent, 'initial');
+        assert.equal(callsTo('/b'), 0);
+
+        await seqA.next();
+        await pendingA;
+        assert.equal(target.textContent, 'A');
+    });
+
+    it('replace settles the aborted call and fulfills the new call after its swap', async function() {
+        const seqA = mockSequentialResponses('GET', '/a', 'A');
+        const seqB = mockSequentialResponses('GET', '/b', 'B');
+        const {target, get} = syncedPage('this:replace');
+
+        let aborted = false;
+        const pendingA = get('/a').then(() => { aborted = true; });
+        const pendingB = get('/b');
+
+        await pendingA;
+        assert.isTrue(aborted);
+        assert.equal(target.textContent, 'initial');
+        assert.equal(seqB.pendingCount, 1);
+
+        await seqB.next();
+        await pendingB;
+        assert.equal(target.textContent, 'B');
+        assert.equal(callsTo('/a'), 1);
+    });
+
+    it('replace settles a queued call it discards', async function() {
+        mockSequentialResponses('GET', '/a', 'A');
+        mockSequentialResponses('GET', '/b', 'B');
+        const seqC = mockSequentialResponses('GET', '/c', 'C');
+        const root = createProcessedHTML(
+            '<div id="sync"><button id="a" hx-sync="#sync:queue all">A</button>' +
+            '<button id="c" hx-sync="#sync:replace">C</button><main id="out">initial</main></div>'
+        );
+        const target = root.querySelector('#out');
+        const send = (id, path) => htmx.ajax('GET', path, {
+            source: root.querySelector(id),
+            target,
+            swap: 'innerHTML'
+        });
+
+        const pendingA = send('#a', '/a');
+        let discarded = false;
+        const pendingB = send('#a', '/b').then(() => { discarded = true; });
+        await htmx.timeout(1);
+        assert.isFalse(discarded);
+        assert.equal(callsTo('/b'), 0);
+
+        const pendingC = send('#c', '/c');
+        await pendingB;
+        assert.isTrue(discarded);
+        assert.equal(target.textContent, 'initial');
+        assert.equal(callsTo('/b'), 0);
+
+        await seqC.next();
+        await pendingC;
+        assert.equal(target.textContent, 'C');
+        await pendingA;
+        assert.equal(callsTo('/a'), 1);
+        assert.equal(callsTo('/b'), 0);
+    });
+
+    it('abort fulfills the dropped call and lets the in-flight request finish', async function() {
+        const seqA = mockSequentialResponses('GET', '/a', 'A');
+        mockSequentialResponses('GET', '/b', 'B');
+        const {target, get} = syncedPage('this:abort');
+
+        const pendingA = get('/a');
+        await get('/b');
+        assert.equal(target.textContent, 'initial');
+        assert.equal(callsTo('/b'), 0);
+        assert.equal(seqA.pendingCount, 1);
+
+        await seqA.next();
+        await pendingA;
+        assert.equal(target.textContent, 'A');
+    });
+});
