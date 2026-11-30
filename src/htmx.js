@@ -718,7 +718,7 @@ var htmx = (function() {
    *
    * Event data
    * @property {HtmxTriggerSpecification} [triggerSpec]
-   * @property {EventTarget[]} [handledFor]
+   * @property {Array<{elt: EventTarget, triggerSpec: HtmxTriggerSpecification}>} [handledFor]
    */
 
   /**
@@ -2590,8 +2590,12 @@ var htmx = (function() {
         if (eventData.handledFor == null) {
           eventData.handledFor = []
         }
-        if (eventData.handledFor.indexOf(elt) < 0) {
-          eventData.handledFor.push(elt)
+        const handledFor = eventData.handledFor
+        const isHandled = handledFor.some(function(entry) {
+          return entry.elt === elt && entry.triggerSpec === triggerSpec
+        })
+        if (!isHandled) {
+          handledFor.push({ elt, triggerSpec })
           if (triggerSpec.consume) {
             evt.stopPropagation()
           }

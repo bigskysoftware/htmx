@@ -752,6 +752,26 @@ describe('hx-trigger attribute', function() {
     requests.should.equal(1)
   })
 
+  it('multiple from:body triggers with target filters each fire', function() {
+    var requests = 0
+    this.server.respondWith('GET', '/test', function(xhr) {
+      requests++
+      xhr.respond(200, {}, 'ok')
+    })
+
+    make('<input id="test-input-a">' +
+         '<input id="test-input-b">' +
+         '<div hx-trigger="input from:body target:#test-input-a, input from:body target:#test-input-b" hx-get="/test" hx-swap="none"></div>')
+
+    byId('test-input-a').dispatchEvent(new Event('input', { bubbles: true }))
+    this.server.respond()
+    requests.should.equal(1)
+
+    byId('test-input-b').dispatchEvent(new Event('input', { bubbles: true }))
+    this.server.respond()
+    requests.should.equal(2)
+  })
+
   it('consume prevents event propagation', function() {
     this.server.respondWith('GET', '/foo', 'foo')
     this.server.respondWith('GET', '/bar', 'bar')
