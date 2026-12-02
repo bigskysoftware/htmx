@@ -144,24 +144,30 @@
         };
         api.htmxProp(element).sse = connection;
 
+        let paused = false;
+        let unpauseResolver = null;
+        // Set when show asks for a new stream before the in-flight response is read.
+        let dropResponse = false;
+
         let reconnect = () => {
-            if (!element.isConnected || reconnectRequested) return;
+            if (!element.isConnected) return;
             reconnectRequested = true;
+            dropResponse = true;
             if (connection.delayCanceller) connection.delayCanceller();
             connection.reader?.cancel();
         };
-
-        let paused = false;
-        let unpauseResolver = null;
 
         if (config.pauseOnBackground) {
             let visibilityHandler = () => {
                 if (document.hidden) {
                     paused = true;
                     connection.reader?.cancel();
-                } else if (paused) {
+                } else {
+                    // Wake a loop parked on the pause. If nothing is waiting
+                    // (the hide missed the reader, or hidden never ran), open a new stream.
                     paused = false;
                     if (unpauseResolver) unpauseResolver();
+                    else reconnect();
                 }
             };
             document.addEventListener('visibilitychange', visibilityHandler);
@@ -223,6 +229,9 @@
                     let timedOut = false;
                     let connectTimeout = htmx.parseInterval(config.connectTimeout) ?? config.connectTimeout;
                     let timeoutId = connectTimeout > 0 ? setTimeout(() => { timedOut = true; ac.abort(); }, connectTimeout) : null;
+                    // A show during the delay already ended that wait. Only a show during
+                    // this fetch means the response itself should be thrown away.
+                    dropResponse = false;
                     try {
                         clearLastEventIdHeader(ctx.request.headers);
                         if (connection.lastEventId) ctx.request.headers['Last-Event-ID'] = connection.lastEventId;
@@ -248,6 +257,14 @@
                         });
                         reconnectRequested = false;
                         connection.attempt++;
+                        continue;
+                    }
+
+                    // Still hidden, or show asked for a new stream before we read this one.
+                    if (paused || dropResponse) {
+                        Promise.resolve(currentResponse.body?.cancel?.()).catch(() => {});
+                        dropResponse = false;
+                        connection.attempt = 1;
                         continue;
                     }
 

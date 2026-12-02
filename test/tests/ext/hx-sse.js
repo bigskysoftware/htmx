@@ -703,6 +703,111 @@ describe('hx-sse SSE extension', function() {
         stream.close();
     });
 
+    it('pauseOnBackground restarts the stream when shown without a prior hide', async function() {
+        this.timeout(5000);
+        const stream = mockStreamResponse('/show-without-hide');
+        createProcessedHTML('<button hx-get="/show-without-hide" hx-config="sse.reconnect:true sse.pauseOnBackground:true sse.reconnectDelay:50ms sse.reconnectJitter:0" hx-swap="innerHTML">Connect</button>');
+
+        let connections = 0;
+        onDoc('htmx:sse:after:connection', () => { connections++; });
+
+        find('button').click();
+        await waitForEvent('htmx:sse:after:connection');
+        stream.send('hello', null, 'evt-1');
+        await waitForEvent('htmx:sse:after:message');
+        assert.equal(connections, 1);
+
+        // Page is visible again, but hidden never ran, so nothing is waiting on the pause.
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        const restarted = await waitForEvent('htmx:sse:after:connection', 3000);
+        assert.isNotNull(restarted, 'Should open a new stream when the page is shown');
+        assert.equal(connections, 2);
+
+        const call = fetchMock.getLastCall();
+        assert.equal(call.request.headers['Last-Event-ID'], 'evt-1');
+
+        stream.send('world');
+        await waitForEvent('htmx:sse:after:message');
+        assertTextContentIs('button', 'world');
+        stream.close();
+    });
+
+    it('pauseOnBackground replaces a reconnect that was in flight while hidden', async function() {
+        this.timeout(5000);
+        let fetchCount = 0;
+        let releaseHiddenFetch;
+        const hiddenFetch = new Promise(resolve => { releaseHiddenFetch = resolve; });
+        const enc = new TextEncoder();
+        const controllers = [];
+
+        function streamResponse() {
+            let ctrl;
+            const body = new ReadableStream({ start(c) { ctrl = c; controllers.push(c); } });
+            const response = new MockResponse(body, {
+                headers: {'Content-Type': 'text/event-stream'}
+            });
+            response.body = body;
+            return response;
+        }
+
+        fetchMock.mockResponse('GET', '/hidden-gap', () => {
+            fetchCount++;
+            if (fetchCount === 2) return hiddenFetch.then(() => streamResponse());
+            return streamResponse();
+        });
+
+        createProcessedHTML('<button hx-get="/hidden-gap" hx-config="sse.reconnect:true sse.pauseOnBackground:true sse.reconnectDelay:20ms sse.reconnectJitter:0" hx-swap="innerHTML">Connect</button>');
+
+        find('button').click();
+        await waitForEvent('htmx:sse:after:connection');
+        controllers[0].enqueue(enc.encode('id: evt-1\ndata: first\n\n'));
+        await waitForEvent('htmx:sse:after:message');
+        assertTextContentIs('button', 'first');
+
+        controllers[0].close();
+        await new Promise((resolve, reject) => {
+            let tries = 0;
+            let timer = setInterval(() => {
+                if (fetchCount >= 2) {
+                    clearInterval(timer);
+                    resolve();
+                } else if (++tries > 50) {
+                    clearInterval(timer);
+                    reject(new Error('reconnect fetch did not start'));
+                }
+            }, 20);
+        });
+
+        // Hide lands while the reconnect fetch is in flight, so there is no reader to cancel.
+        Object.defineProperty(document, 'hidden', {value: true, configurable: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        Object.defineProperty(document, 'hidden', {value: false, configurable: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        releaseHiddenFetch();
+
+        await new Promise((resolve, reject) => {
+            let tries = 0;
+            let timer = setInterval(() => {
+                if (fetchCount >= 3) {
+                    clearInterval(timer);
+                    resolve();
+                } else if (++tries > 100) {
+                    clearInterval(timer);
+                    reject(new Error('expected a fresh stream after show, fetches=' + fetchCount));
+                }
+            }, 20);
+        });
+
+        const calls = fetchMock.getCalls();
+        assert.equal(calls[calls.length - 1].request.headers['Last-Event-ID'], 'evt-1');
+
+        controllers[controllers.length - 1].enqueue(enc.encode('data: second\n\n'));
+        await waitForEvent('htmx:sse:after:message');
+        assertTextContentIs('button', 'second');
+        controllers[controllers.length - 1].close();
+    });
+
     it('cancelling an already-released reader does not produce an unhandled rejection', async function() {
         // Hand-rolled reader so the test can fire visibilitychange (→ cancel()) off the same
         // promise the extension's `await reader.read()` is waiting on, landing it deterministically
