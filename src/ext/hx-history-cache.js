@@ -34,36 +34,48 @@
     const ATTR_CHECKED = 'data-htmx-history-checked';
     const ATTR_SCROLL  = 'data-htmx-history-scroll';
 
+    // Buttons and hidden inputs keep their value in the markup, files and passwords must not be stored
+    const UNSAVED_TYPES = /^(file|password|hidden|submit|reset|button|image)$/;
+
+    // The live page keeps its annotations after a save, so empty and unchecked states have to be written too
     function annotateState(root) {
         root.querySelectorAll('input, textarea, select').forEach(el => {
             let type = el.type?.toLowerCase();
-            if (type === 'file' || type === 'password') return;
-            if (type === 'checkbox' || type === 'radio') {
-                if (el.checked) el.setAttribute(ATTR_CHECKED, '1');
+            if (UNSAVED_TYPES.test(type)) {
+                el.removeAttribute(ATTR_VALUE);
+            } else if (type === 'checkbox' || type === 'radio') {
+                el.setAttribute(ATTR_CHECKED, el.checked ? '1' : '0');
             } else if (el.tagName === 'SELECT' && el.multiple) {
                 let selected = Array.from(el.options).filter(o => o.selected).map(o => o.value);
-                if (selected.length) el.setAttribute(ATTR_VALUE, JSON.stringify(selected));
-            } else if (el.value) {
+                el.setAttribute(ATTR_VALUE, JSON.stringify(selected));
+            } else {
                 el.setAttribute(ATTR_VALUE, el.value);
             }
         });
         root.querySelectorAll('*').forEach(el => {
             if (el.scrollTop > 0 || el.scrollLeft > 0)
                 el.setAttribute(ATTR_SCROLL, `${el.scrollTop},${el.scrollLeft}`);
+            else
+                el.removeAttribute(ATTR_SCROLL);
         });
     }
 
+    // Only fields whose state differs are set: a field that is set no longer follows its attributes, which a morph changes
     function restoreAnnotations(root) {
         root.querySelectorAll(`[${ATTR_CHECKED}]`).forEach(el => {
-            el.checked = true;
+            let checked = el.getAttribute(ATTR_CHECKED) === '1';
+            if (el.checked !== checked) el.checked = checked;
             el.removeAttribute(ATTR_CHECKED);
         });
         root.querySelectorAll(`[${ATTR_VALUE}]`).forEach(el => {
             let raw = el.getAttribute(ATTR_VALUE);
             if (el.tagName === 'SELECT' && el.multiple) {
                 let values = JSON.parse(raw);
-                Array.from(el.options).forEach(o => { o.selected = values.includes(o.value); });
-            } else {
+                Array.from(el.options).forEach(o => {
+                    let selected = values.includes(o.value);
+                    if (o.selected !== selected) o.selected = selected;
+                });
+            } else if (el.value !== raw) {
                 el.value = raw;
             }
             el.removeAttribute(ATTR_VALUE);

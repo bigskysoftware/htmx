@@ -595,6 +595,90 @@ describe('hx-history-cache extension', function () {
         assert.equal(elt.querySelector('input').value, '');
     });
 
+    it('restores unchecked checkbox that is checked by default', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<input type="checkbox" checked>';
+            root.querySelector('input').checked = false;
+        });
+        assert.isFalse(elt.querySelector('input').checked);
+    });
+
+    it('restores emptied text input and textarea that have a default value', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<input type="text" value="default"><textarea>default</textarea>';
+            root.querySelector('input').value = '';
+            root.querySelector('textarea').value = '';
+        });
+        assert.equal(elt.querySelector('input').value, '');
+        assert.equal(elt.querySelector('textarea').value, '');
+    });
+
+    it('restores empty option of a single select', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<select><option value="">All</option><option selected>a</option></select>';
+            root.querySelector('select').value = '';
+        });
+        assert.equal(elt.querySelector('select').value, '');
+    });
+
+    it('restores multi-select without any selected option', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<select multiple><option selected>a</option><option selected>b</option></select>';
+            for (let option of root.querySelector('select').options) option.selected = false;
+        });
+        assert.lengthOf(elt.querySelector('select').selectedOptions, 0);
+    });
+
+    it('does not restore the state of an earlier save', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = `
+                <input type="text">
+                <input type="checkbox">
+                <select multiple><option>a</option></select>
+                <div style="height: 50px; overflow-y: scroll"><div style="height: 200px"></div></div>`;
+            let [text, checkbox] = root.querySelectorAll('input');
+            let option = root.querySelector('option');
+            let div = root.querySelector('div');
+
+            text.value = 'hello';
+            checkbox.checked = option.selected = true;
+            div.scrollTop = 80;
+            htmx.__trigger(document, 'htmx:before:history:update', {});
+            assert.include(sessionStorage.getItem('htmx-history-' + history.state.htmxId), 'hello');
+
+            text.value = '';
+            checkbox.checked = option.selected = false;
+            div.scrollTop = 0;
+        });
+        let [text, checkbox] = elt.querySelectorAll('input');
+        assert.equal(text.value, '');
+        assert.isFalse(checkbox.checked);
+        assert.isFalse(elt.querySelector('option').selected);
+        assert.equal(elt.querySelector('div').scrollTop, 0);
+    });
+
+    it('does not change the label of submit and reset buttons', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<input type="submit"><input type="reset">';
+        });
+        for (let button of elt.querySelectorAll('input')) {
+            assert.isFalse(button.hasAttribute('value'));
+        }
+    });
+
+    it('leaves unchanged checkboxes and radios following their checked attribute', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<input type="checkbox"><input type="radio" name="r" checked><input type="radio" name="r">';
+        });
+        let [checkbox, radio1, radio2] = elt.querySelectorAll('input');
+        // as a morph does for a new response
+        checkbox.setAttribute('checked', '');
+        radio2.setAttribute('checked', '');
+        assert.isTrue(checkbox.checked);
+        assert.isFalse(radio1.checked);
+        assert.isTrue(radio2.checked);
+    });
+
     it('restores element scroll position', async function () {
         let elt = await saveAndRestore(root => {
             let div = document.createElement('div');
