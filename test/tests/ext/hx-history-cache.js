@@ -666,6 +666,19 @@ describe('hx-history-cache extension', function () {
         }
     });
 
+    it('leaves unchanged checkboxes and radios following their checked attribute', async function () {
+        let elt = await saveAndRestore(root => {
+            root.innerHTML = '<input type="checkbox"><input type="radio" name="r" checked><input type="radio" name="r">';
+        });
+        let [checkbox, radio1, radio2] = elt.querySelectorAll('input');
+        // as a morph does for a new response
+        checkbox.setAttribute('checked', '');
+        radio2.setAttribute('checked', '');
+        assert.isTrue(checkbox.checked);
+        assert.isFalse(radio1.checked);
+        assert.isTrue(radio2.checked);
+    });
+
     it('restores element scroll position', async function () {
         let elt = await saveAndRestore(root => {
             let div = document.createElement('div');

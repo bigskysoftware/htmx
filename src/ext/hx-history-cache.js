@@ -60,17 +60,22 @@
         });
     }
 
+    // Only fields whose state differs are set: a field that is set no longer follows its attributes, which a morph changes
     function restoreAnnotations(root) {
         root.querySelectorAll(`[${ATTR_CHECKED}]`).forEach(el => {
-            el.checked = el.getAttribute(ATTR_CHECKED) === '1';
+            let checked = el.getAttribute(ATTR_CHECKED) === '1';
+            if (el.checked !== checked) el.checked = checked;
             el.removeAttribute(ATTR_CHECKED);
         });
         root.querySelectorAll(`[${ATTR_VALUE}]`).forEach(el => {
             let raw = el.getAttribute(ATTR_VALUE);
             if (el.tagName === 'SELECT' && el.multiple) {
                 let values = JSON.parse(raw);
-                Array.from(el.options).forEach(o => { o.selected = values.includes(o.value); });
-            } else {
+                Array.from(el.options).forEach(o => {
+                    let selected = values.includes(o.value);
+                    if (o.selected !== selected) o.selected = selected;
+                });
+            } else if (el.value !== raw) {
                 el.value = raw;
             }
             el.removeAttribute(ATTR_VALUE);
