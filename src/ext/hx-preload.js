@@ -69,6 +69,39 @@
         elt._htmx.preloadEvents = preloadEvents;
     }
 
+    function abortError(signal) {
+        let reason = signal.reason;
+        if (reason?.name === 'AbortError') return reason;
+        return new DOMException('The operation was aborted.', 'AbortError');
+    }
+
+    // Reject when `signal` aborts. A response that arrives afterwards is ignored,
+    // and an abort after the response has already been handed back is a no-op.
+    function prefetchRespectingAbort(prefetch, signal) {
+        if (!signal) return prefetch;
+        if (signal.aborted) return Promise.reject(abortError(signal));
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            let onAbort = () => {
+                if (settled) return;
+                settled = true;
+                reject(abortError(signal));
+            };
+            signal.addEventListener('abort', onAbort, { once: true });
+            prefetch.then(response => {
+                if (settled) return;
+                settled = true;
+                signal.removeEventListener('abort', onAbort);
+                resolve(response);
+            }, error => {
+                if (settled) return;
+                settled = true;
+                signal.removeEventListener('abort', onAbort);
+                reject(error);
+            });
+        });
+    }
+
     htmx.registerExtension('preload', {
         init: (internalAPI) => {
             api = internalAPI;
@@ -84,7 +117,10 @@
                 elt._htmx.preload.action === ctx.request.action &&
                 Date.now() < elt._htmx.preload.expiresAt) {
                 let prefetch = elt._htmx.preload.prefetch;
-                ctx.fetch = () => prefetch;
+                // The preload promise belongs to the preload fetch, so aborting
+                // this request would not stop it. Reject when this request's
+                // signal aborts so core treats the reuse as aborted.
+                ctx.fetch = () => prefetchRespectingAbort(prefetch, ctx.request.signal);
                 delete elt._htmx.preload;
             } else {
                 if (elt._htmx) delete elt._htmx.preload;
