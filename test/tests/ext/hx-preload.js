@@ -171,4 +171,59 @@ describe('hx-preload attribute', function() {
         await htmx.timeout(20)
         assert.equal(fetchCount, 1, 'click should reuse preload, not fetch again')
     })
+
+    it('swaps a reused preload when the request is not aborted', async function () {
+        mockResponse('GET', '/test', 'Preloaded')
+        let btn = createProcessedHTML('<button hx-get="/test" hx-preload="mouseenter">Click</button>');
+        btn.dispatchEvent(new Event('mouseenter'))
+        await htmx.timeout(20)
+        btn.click()
+        await htmx.timeout(20)
+        assert.equal(btn.textContent, 'Preloaded')
+    })
+
+    it('does not swap a reused preload after hx-sync replace aborts it', async function () {
+        let pendingA = []
+        mockResponse('GET', /\/reply\?name=A/, () => new Promise(resolve => pendingA.push(resolve)))
+        mockResponse('GET', /\/reply\?name=B/, 'B')
+        createProcessedHTML(`
+            <div id="buttons">
+                <button id="a" hx-get="/reply?name=A" hx-sync="#buttons:replace" hx-target="#result" hx-preload="mouseover">A</button>
+                <button id="b" hx-get="/reply?name=B" hx-sync="#buttons:replace" hx-target="#result">B</button>
+            </div>
+            <span id="result"></span>
+        `)
+        let a = find('#a')
+        a.dispatchEvent(new Event('mouseover'))
+        await htmx.timeout(20)
+        assert.equal(pendingA.length, 1, 'hover should start one preload')
+        a.click()
+        await htmx.timeout(20)
+        assert.equal(pendingA.length, 1, 'click should reuse the preload')
+        find('#b').click()
+        await htmx.timeout(30)
+        assert.equal(find('#result').textContent, 'B')
+        pendingA.forEach(release => release('A'))
+        await htmx.timeout(30)
+        assert.equal(find('#result').textContent, 'B')
+    })
+
+    it('does not swap a reused preload after htmx:abort', async function () {
+        let pendingA = []
+        mockResponse('GET', '/reply', () => new Promise(resolve => pendingA.push(resolve)))
+        createProcessedHTML(`
+            <button id="a" hx-get="/reply" hx-target="#result" hx-preload="mouseover">A</button>
+            <span id="result"></span>
+        `)
+        let a = find('#a')
+        a.dispatchEvent(new Event('mouseover'))
+        await htmx.timeout(20)
+        a.click()
+        await htmx.timeout(20)
+        htmx.trigger(a, 'htmx:abort')
+        await htmx.timeout(20)
+        pendingA.forEach(release => release('A'))
+        await htmx.timeout(30)
+        assert.equal(find('#result').textContent, '')
+    })
 })
