@@ -105,7 +105,7 @@ Supported fields include:
 | `values` | Values added to the request |
 | `headers` | Request headers |
 
-With no source or target, htmx uses `document.body`.
+When `source` is omitted, htmx uses `document.body`, even if `target` is provided.
 
 ## Set the Source
 
@@ -122,6 +122,25 @@ await htmx.ajax('POST', '/messages', {
 The source provides inherited htmx attributes, form values, and the element used for lifecycle events. An unmatched source selector rejects the returned promise.
 
 If `target` is omitted, the source becomes the default target.
+
+### Upgrading from 4.0.0
+
+Since 4.0.1, setting `target` no longer makes that element the request source.
+Calls without `source` run from `document.body`: they share its request queue,
+read inherited attributes from it, and do not collect the target's form values
+or show its request indicator.
+
+To keep the 4.0.0 behavior, pass the target as `source` too:
+
+```javascript
+await htmx.ajax('POST', '/messages', {
+  source: '#messages',
+  target: '#messages'
+})
+```
+
+If the request should submit a form's values, use that form as `source` instead.
+
 
 ## Control the Swap
 
