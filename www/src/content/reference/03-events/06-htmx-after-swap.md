@@ -13,6 +13,8 @@ Immediately after the DOM swap operation completes, before elements are processe
 
 - `ctx` - Request context including swap details
 
+For a main swap redirected by `HX-Retarget`, `ctx.target` contains the resolved target element.
+
 ## Example
 
 ```javascript
