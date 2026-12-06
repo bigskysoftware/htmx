@@ -1346,10 +1346,12 @@ var htmx = (() => {
                 if (this.__isBoosted(ctx.sourceElement)) {
                     swapSpec.show ||= 'top';
                 }
+                let target = this.__resolveTarget(ctx.sourceElement || document.body, swapSpec.target || ctx.target);
+                if (typeof ctx.target === 'string' && target) ctx.target = target;
                 let mainSwap = {
                     type: 'main',
                     fragment,
-                    target: this.__resolveTarget(ctx.sourceElement || document.body, swapSpec.target || ctx.target),
+                    target,
                     swapSpec,
                     sourceElement: ctx.sourceElement,
                     transition: ctx.transition && swapSpec.transition !== false

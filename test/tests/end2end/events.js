@@ -48,6 +48,23 @@ describe('htmx events', function() {
         assert.isTrue(firedOnSource)
     })
 
+    it('htmx:after:swap exposes the element selected by HX-Retarget', async function () {
+        mockResponse('GET', '/test', 'Retargeted', {
+            headers: { 'HX-Retarget': '#new-target' }
+        })
+        let source = createProcessedHTML('<button hx-get="/test">Original</button><div id="new-target"></div>')
+        let target = find('#new-target')
+        let eventTarget
+        source.addEventListener('htmx:after:swap', (event) => {
+            eventTarget = event.detail.ctx.target
+        })
+        source.click()
+        await forRequest()
+        assert.isTrue(eventTarget === target, 'the context target is the element that received the response')
+        assert.equal(target.textContent, 'Retargeted')
+        assert.equal(source.textContent, 'Original')
+    })
+
     it('htmx:after:swap does not fire on element removed from DOM by swap', async function () {
         mockResponse('GET', '/test', 'Response')
         let div = createProcessedHTML('<div hx-get="/test" hx-swap="outerHTML"></div>')
