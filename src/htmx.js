@@ -1657,7 +1657,7 @@ var htmx = (() => {
                         swap: 'outerSync',
                         select: historyElt !== document.body ? this.__prefixSelector('[hx-history-elt]') : undefined,
                         request: {
-                            headers: {'HX-History-Restore-Request': 'true'},
+                            headers: {'HX-History-Restore-Request': 'true', 'Accept': 'text/html'},
                             signal: this.#historyAbort.signal
                         }
                     });
