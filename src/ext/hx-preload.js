@@ -35,8 +35,8 @@
             if (elt._htmx?.preload) return;
 
             let ctx = api.createRequestContext(elt, evt);
-            let form = elt.form || elt.closest("form");
-            let body = api.collectFormData(elt, form, evt.submitter);
+            let form = elt.matches('form') ? elt : null;
+            let body = api.collectFormData(elt, form, evt.submitter, false, true);
             let valsResult = api.getAttributeObject(elt, 'hx-vals', obj => {
                 for (let key in obj) body.set(key, obj[key]);
             });
