@@ -133,11 +133,29 @@ describe('hx-preload attribute', function() {
 
     it('builds URL with form params', async function () {
         mockResponse('GET', /\/test\?name=test/, 'Response')
-        let form = createProcessedHTML('<form><input name="name" value="test"><button hx-get="/test" hx-preload="mouseenter">Click</button></form>');
-        let btn = form.querySelector('button')
-        btn.dispatchEvent(new Event('mouseenter'))
+        let form = createProcessedHTML('<form hx-get="/test" hx-preload="mouseenter"><input name="name" value="test"><button>Click</button></form>');
+        form.dispatchEvent(new Event('mouseenter'))
         await htmx.timeout(20)
-        assert.isTrue(btn._htmx.preload.action.endsWith('/test?name=test'))
+        assert.isTrue(form._htmx.preload.action.endsWith('/test?name=test'))
+    })
+
+    it('reuses the preload for a named hx-get submit button in a form', async function () {
+        mockResponse('GET', /\/test\?/, 'Preloaded')
+        let form = createProcessedHTML(`
+            <form>
+                <input name="query" value="apples">
+                <button type="submit" name="choice" value="save" hx-get="/test" hx-preload>Save</button>
+            </form>
+        `)
+        let btn = form.querySelector('button')
+        btn.dispatchEvent(new Event('mousedown'))
+        assert.equal(lastFetch().url, '/test?choice=save')
+
+        let request = forRequest()
+        btn.click()
+        await request
+        assert.equal(btn.textContent, 'Preloaded')
+        assert.lengthOf(fetchMock.getCalls(), 1)
     })
 
     it('reuses preload with relative URL', async function () {
