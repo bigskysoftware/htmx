@@ -760,12 +760,16 @@ var htmx = (() => {
                     if (spec.halt || spec.prevent) evt.preventDefault();
                     if (spec.halt || spec.stop || spec.consume) evt.stopPropagation();
                     if (spec.changed) {
-                        let values = this.__htmxState(elt).changedValues ??= new WeakMap();
                         let target = evt.target;
                         if (!['checkbox', 'radio'].includes(target?.type)) {
-                            let value = target?.value;
-                            if (values.has(target) && values.get(target) === value) return;
-                            values.set(target, value);
+                            // A morph updates the field for every listener, including delegated triggers.
+                            let state = this.__htmxState(target);
+                            let values = state.changedValues ??= new WeakMap();
+                            let last = values.get(elt);
+                            if (last && last.baseline !== state.changedBaseline) last = state.changedBaseline;
+                            let value = target.value;
+                            if (last && last.value === value) return;
+                            values.set(elt, { value, baseline: state.changedBaseline });
                         }
                     }
                     if (spec.once) {
@@ -2191,6 +2195,8 @@ var htmx = (() => {
             // Trigger extension hook - if returns false, skip morphing this node
             if (!this.__triggerExtensions(oldNode, "htmx:before:morph:node", {oldNode, newNode})) return;
                 
+            let state = oldNode._htmx_state;
+            let previousValue = state?.changedValues && oldNode.value;
             this.__copyAttributes(oldNode, newNode);
             if (oldNode instanceof HTMLTextAreaElement && document.activeElement !== oldNode && oldNode.defaultValue != newNode.defaultValue) {
                 oldNode.value = newNode.value;
@@ -2199,6 +2205,10 @@ var htmx = (() => {
             // isEqualNode does not detect template content diff so always morph templates
             if (!skipChildren && (!oldNode.isEqualNode(newNode) || newNode.tagName === 'TEMPLATE' || newNode.querySelector?.('template'))) {
                 this.__morphChildren(ctx, oldNode, newNode);
+            }
+            if (state?.changedValues && oldNode.value !== previousValue) {
+                // Use a new baseline even when a later morph restores the same value.
+                state.changedBaseline = { value: oldNode.value };
             }
         }
 
