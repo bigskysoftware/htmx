@@ -269,6 +269,35 @@ describe('hx-trigger attribute', function() {
         fetchMock.calls.length.should.equal(3)
     })
 
+    for (const listener of ['input', 'form']) {
+        it(`changed on the ${listener} uses the value written by a morph`, async function () {
+            mockResponse('GET', '/check', '')
+            mockResponse('GET', '/check', '')
+            const attrs = 'hx-get="/check" hx-swap="none" hx-trigger="input changed"'
+            const field = value => `<input id="amount" value="${value}" ${listener === 'input' ? attrs : ''}>`
+            const form = createProcessedHTML(`<form ${listener === 'form' ? attrs : ''}>${field('')}</form>`)
+            const input = find('#amount')
+            const fire = () => input.dispatchEvent(new Event('input', { bubbles: true }))
+
+            input.value = '3'
+            fire()
+            await forRequest()
+
+            await htmx.swap({ target: form, text: field('0'), swap: 'innerMorph', sourceElement: form })
+            assert.equal(find('#amount'), input)
+            input.value.should.equal('0')
+            input.value = '3'
+            fire()
+            await forRequest()
+            fetchMock.calls.length.should.equal(2)
+
+            await htmx.swap({ target: form, text: field('1'), swap: 'innerMorph', sourceElement: form })
+            input.value.should.equal('1')
+            fire()
+            fetchMock.calls.length.should.equal(2)
+        })
+    }
+
     it('changed modifier on checkbox fires on each click', async function () {
         mockResponse('GET', '/test', 'Changed!')
         mockResponse('GET', '/test', 'Changed!')
