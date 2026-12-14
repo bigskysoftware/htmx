@@ -468,6 +468,33 @@ var htmx = (() => {
             return elt?._htmx?.boosted;
         }
 
+        // A link's `ping` attribute asks the browser to POST to those URLs when the
+        // link is followed. htmx cancels the click and issues the request itself, so
+        // the browser never audits the navigation and the ping is lost. Send the same
+        // beacons, so a link reports every navigation and not only the ones that htmx
+        // leaves to the browser.
+        __sendLinkPings(evt) {
+            let link = evt.target?.closest?.('a[ping]') || evt.currentTarget?.closest?.('a[ping]')
+            if (!link) return
+            let urls = (link.getAttribute('ping') || '').split(/\s+/).filter(url => url)
+            for (let url of urls) {
+                if (typeof navigator !== 'undefined' && navigator.sendBeacon
+                    && navigator.sendBeacon(url, new Blob(['PING'], {type: 'text/ping'}))) {
+                    continue
+                }
+                if (typeof fetch === 'function') {
+                    fetch(url, {
+                        method: 'POST',
+                        body: 'PING',
+                        mode: 'no-cors',
+                        credentials: 'include',
+                        keepalive: true,
+                        headers: {'Content-Type': 'text/ping'}
+                    }).catch(() => {})
+                }
+            }
+        }
+
         async __handleTriggerEvent(ctx) {
             let elt = ctx.sourceElement
             let evt = ctx.sourceEvent
@@ -475,7 +502,10 @@ var htmx = (() => {
 
             if (this.__isModifierKeyClick(evt)) return
 
-            if (this.__shouldCancel(evt)) evt.preventDefault()
+            if (this.__shouldCancel(evt)) {
+                evt.preventDefault()
+                this.__sendLinkPings(evt)
+            }
 
             // determine if request uses query params
             let usesQueryParams = /GET|DELETE/.test(ctx.request.method);
