@@ -304,4 +304,48 @@ describe('hx-boost attribute', async function() {
     //     })
     // }
 
+    describe('link pings', function () {
+        let sent
+        let proto
+        let originalSendBeacon
+
+        beforeEach(function () {
+            sent = []
+            proto = Object.getPrototypeOf(navigator)
+            originalSendBeacon = proto.sendBeacon
+            proto.sendBeacon = function (url) {
+                sent.push(String(url))
+                return true
+            }
+        })
+
+        afterEach(function () {
+            proto.sendBeacon = originalSendBeacon
+        })
+
+        it('sends the ping URLs when htmx handles the click of a boosted link', async function () {
+            mockResponse('GET', '/test', 'Boosted')
+            createProcessedHTML('<div hx-target:inherited="this" hx-swap:inherited="outerHTML" hx-boost:inherited="true"><a id="a1" href="/test" ping="/ping/one /ping/two">Foo</a></div>')
+            find('#a1').click()
+            await forRequest()
+            sent.should.deep.equal(['/ping/one', '/ping/two'])
+        })
+
+        it('does not send pings for a link that htmx leaves to the browser', async function () {
+            mockResponse('GET', '/test', 'Boosted')
+            createProcessedHTML('<div hx-target:inherited="this" hx-swap:inherited="outerHTML" hx-boost:inherited="true"><a id="a1" href="/test" ping="/ping/one" hx-boost="false">Foo</a></div>')
+            find('#a1').click()
+            await forRequest()
+            sent.should.deep.equal([])
+        })
+
+        it('sends pings for a plain link with hx-get that carries ping', async function () {
+            mockResponse('GET', '/test', 'Boosted')
+            createProcessedHTML('<a id="a1" href="/test" ping="/ping/one" hx-get="/test" hx-trigger="click" hx-swap="none">Foo</a>')
+            find('#a1').click()
+            await forRequest()
+            sent.should.deep.equal(['/ping/one'])
+        })
+    })
+
 })
