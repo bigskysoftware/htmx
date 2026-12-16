@@ -572,7 +572,7 @@ var htmx = (function() {
    * SOME browsers (not saying who, but it involves an element and an animal) don't
    * execute scripts created in <template> tags when they are inserted into the DOM
    * and all the others do lmao
-   * @param {DocumentFragment} fragment
+   * @param {ParentNode} fragment
    */
   function normalizeScriptTags(fragment) {
     if (!htmx.config.allowScriptTags) {
@@ -1486,6 +1486,7 @@ var htmx = (function() {
           if (!isInlineSwap(swapStyle, target)) {
             fragment = asParentNode(oobElementClone) // if this is not an inline swap, we use the content of the node, not the node itself
           }
+          normalizeScriptTags(fragment)
 
           const beforeSwapDetails = { shouldSwap: true, target, fragment }
           if (!triggerEvent(target, 'htmx:oobBeforeSwap', beforeSwapDetails)) return
