@@ -234,6 +234,57 @@ describe('hx-swap-oob attribute', function() {
     should.equal(byId('d1').innerHTML, '')
   })
 
+  it('does not execute script in template-wrapped oob swap when allowScriptTags is false', function() {
+    window.testVar = 0
+    try {
+      htmx.config.allowScriptTags = false
+      this.server.respondWith('GET', '/test',
+        'Clicked<template><tr hx-swap-oob="true" id="r1"><td>new<script>window.testVar = 42<\/script></td></tr></template>')
+      var div = make('<div hx-get="/test">click me</div>')
+      make('<table><tbody><tr id="r1"><td>old</td></tr></tbody></table>')
+      div.click()
+      this.server.respond()
+      window.testVar.should.equal(0)
+      byId('r1').innerHTML.should.equal('<td>new</td>')
+    } finally {
+      delete window.testVar
+    }
+  })
+
+  it('executes script in template-wrapped oob swap once when allowScriptTags is true', function() {
+    window.testVar = 0
+    try {
+      htmx.config.allowScriptTags = true
+      this.server.respondWith('GET', '/test',
+        'Clicked<template><tr hx-swap-oob="true" id="r1"><td>new<script>window.testVar++<\/script></td></tr></template>')
+      var div = make('<div hx-get="/test">click me</div>')
+      make('<table><tbody><tr id="r1"><td>old</td></tr></tbody></table>')
+      div.click()
+      this.server.respond()
+      window.testVar.should.equal(1)
+      byId('r1').querySelectorAll('script').length.should.equal(1)
+    } finally {
+      delete window.testVar
+    }
+  })
+
+  it('executes script in oob swap once when allowScriptTags is true', function() {
+    window.testVar = 0
+    try {
+      htmx.config.allowScriptTags = true
+      this.server.respondWith('GET', '/test',
+        "Clicked<div id='d1' hx-swap-oob='true'>Swapped<script>window.testVar++<\/script></div>")
+      var div = make('<div hx-get="/test">click me</div>')
+      make('<div id="d1"></div>')
+      div.click()
+      this.server.respond()
+      window.testVar.should.equal(1)
+      byId('d1').querySelectorAll('script').length.should.equal(1)
+    } finally {
+      delete window.testVar
+    }
+  })
+
   for (const config of [{ allowNestedOobSwaps: true }, { allowNestedOobSwaps: false }]) {
     it('oob swap supports table row in fragment along other oob swap elements with config ' + JSON.stringify(config), function() {
       Object.assign(htmx.config, config)
