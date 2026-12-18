@@ -636,3 +636,28 @@ describe('history restore edge cases', function() {
     });
 });
 
+describe('history restore timeout', function() {
+
+    beforeEach(function() { setupTest(); });
+    afterEach(function() { cleanupTest(); });
+
+    it('history restore request is aborted by htmx.config.defaultTimeout', async function() {
+        let originalTimeout = htmx.config.defaultTimeout;
+        htmx.config.defaultTimeout = 50;
+        try {
+            mockResponse('GET', '/slow-restore', () => new Promise(resolve =>
+                setTimeout(() => resolve('<div>too late</div>'), 500)));
+
+            let error = waitForEvent('htmx:error', 300);
+            let done = forRequest(1000);
+            htmx.__restoreHistory({htmx: true}, '/slow-restore');
+
+            let evt = await error;
+            assert.isNotNull(evt, 'htmx:error should fire when the restore times out');
+            assert.equal(evt.detail.ctx.request.signal.reason, 'timeout');
+            await done;
+        } finally {
+            htmx.config.defaultTimeout = originalTimeout;
+        }
+    });
+});
