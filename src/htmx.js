@@ -1613,7 +1613,19 @@ var htmx = (() => {
             sourceElt ||= document.body;
 
             let ctx = this.__createRequestContext(sourceElt, options.event || {});
-            Object.assign(ctx, options);
+            let {request, ...rest} = options;
+            Object.assign(ctx, rest);
+            if (request) {
+                // merge into the default request so abort, credentials, mode, etc. are kept
+                let {signal, ...requestOptions} = request;
+                Object.assign(ctx.request, requestOptions);
+                // keep htmx's own signal (used by the timeout) and forward the caller's abort to it
+                if (signal?.aborted) {
+                    ctx.request.abort(signal.reason);
+                } else {
+                    signal?.addEventListener('abort', () => ctx.request.abort(signal.reason), {once: true});
+                }
+            }
             if (options.target) {
                 ctx.target = this.__resolveTarget(document.body, options.target);
                 if (!ctx.target) return Promise.reject(new Error('Target not found'));
