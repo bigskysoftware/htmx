@@ -11,8 +11,8 @@ Without JavaScript, they retain their normal browser behavior through [progressi
 
 | Element | Request | Trigger | History | Target | Swap |
 |---|---|---|---|---|---|
-| `<a>` | `GET` to `href` | `click` | Push URL | `<body>` | [`outerSync`](/reference/attributes/hx-swap#outersync) |
-| `<form>` | `GET` or `POST` to `action` | `submit` | Push URL | `<body>` | [`outerSync`](/reference/attributes/hx-swap#outersync) |
+| `<a>` | `GET` to `href` | `click` | Push URL | `<body>` | [`htmx.config.defaultSwap`](/reference/config/htmx-config-defaultSwap) (`innerHTML`) |
+| `<form>` | `GET` or `POST` to `action` | `submit` | Push URL | `<body>` | [`htmx.config.defaultSwap`](/reference/config/htmx-config-defaultSwap) (`innerHTML`) |
 
 Override target, swap, and history behavior with their corresponding attributes. Boosted links always use `click`.
 
@@ -25,9 +25,13 @@ Boost several links from a parent:
 </div>
 ```
 
-Each link sends `GET`, pushes its URL, and swaps the response into `<body>` with `outerSync`.
+Each link sends `GET`, pushes its URL, and swaps the response's `<body>` content into `<body>` with the default swap (`innerHTML`).
 
-`outerSync` replaces body children and syncs body attributes without replacing the `<body>` element.
+The default swap replaces the children of `<body>` but leaves the attributes of `<body>` itself alone. If your pages set attributes on `<body>`, such as a `class` that differs between pages, use [`outerSync`](/reference/attributes/hx-swap#outersync). It replaces the children and syncs the attributes of `<body>` without replacing the element:
+
+```html
+<body hx-boost:inherited="swap:outerSync">
+```
 
 Boost a form directly:
 
@@ -120,6 +124,8 @@ These anchors are not boosted:
 * All requests are done via AJAX, so keep that in mind when doing things like redirects
 * To find out if the request results from a boosted anchor or form, look for
   [`HX-Boosted`](/reference/headers/HX-Boosted) in the request header
+* Boosted swaps scroll the target into view (`show:top`) unless the swap sets its own `show`.
+  Keep the scroll position with `show:none`, e.g. `hx-boost:inherited="swap:'outerSync show:none'"`
 * Selectively disable boost on child elements with `hx-boost="false"`
 * Disable the replacement of elements via boost, and their children, with
   [`hx-preserve="true"`](/reference/attributes/hx-preserve)
