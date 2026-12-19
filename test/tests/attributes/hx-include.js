@@ -42,6 +42,53 @@ describe('hx-include attribute', function() {
         assert.equal(params.get('btn'), null);
     })
 
+    it('includes the native form data when hx-include selects a form for GET', async function () {
+        customElements.define('include-date-range', class extends HTMLElement {
+            static formAssociated = true;
+
+            constructor() {
+                super();
+                let data = new FormData();
+                data.append('date', 'start');
+                data.append('date', 'end');
+                this.attachInternals().setFormValue(data);
+            }
+        });
+        mockResponse('GET', '/include', 'OK');
+        createProcessedHTML(
+            '<form id="f"><input name="query" value="hello"><include-date-range></include-date-range>' +
+            '<span name="icon"></span><button type="button" id="btn" hx-get="/include" hx-include="closest form">Go</button></form>'
+        );
+        let expected = [...new FormData(find('#f'))];
+        find('#btn').click();
+        await forRequest();
+        let params = new URL(fetchMock.calls[0].url, location.href).searchParams;
+        assert.deepEqual([...params], expected);
+    })
+
+    it('does not collect the enclosing form twice when hx-include selects it for POST', async function () {
+        mockResponse('POST', '/include', 'OK');
+        createProcessedHTML(
+            '<form id="f"><input name="query" value="hello"><span name="icon"></span>' +
+            '<button id="btn" hx-post="/include" hx-include="closest form" name="intent" value="search">Go</button></form>'
+        );
+        find('#btn').click();
+        await forRequest();
+        assert.deepEqual([...fetchMock.calls[0].request.body], [['query', 'hello'], ['intent', 'search']]);
+    })
+
+    it('does not duplicate controls also selected individually when including a form', async function () {
+        mockResponse('GET', '/include', 'OK');
+        createProcessedHTML(
+            '<form id="f"><input id="extra" name="item" value="inside"></form>' +
+            '<input id="trigger" form="f" name="item" value="outside" hx-get="/include" hx-trigger="click" hx-include="#extra, #f">'
+        );
+        find('#trigger').click();
+        await forRequest();
+        let params = new URL(fetchMock.calls[0].url, location.href).searchParams;
+        assert.deepEqual(params.getAll('item'), ['inside', 'outside']);
+    })
+
     it('custom element with checked=true via hx-include sends value', async function () {
         mockResponse('GET', '/include', "OK")
         createProcessedHTML('<div id="container"></div><button id="btn" hx-get="/include" hx-include="#container">Go</button>')

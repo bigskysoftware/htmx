@@ -1813,18 +1813,28 @@ var htmx = (() => {
 
             let formData = form ? new FormData(form) : new FormData()
             let included = form ? new Set(form.elements) : new Set()
+            let hxInclude = this.__attributeValue(elt, "hx-include");
+            let nodes = hxInclude ? this.__findAllExt(elt, hxInclude) : [];
+            for (let node of nodes) {
+                if (node instanceof HTMLFormElement) {
+                    for (let control of node.elements) included.add(control);
+                }
+            }
             if (!form) {
                 if (validate && elt.reportValidity && !elt.reportValidity()) return
+                if (elt.tagName === 'BUTTON' || ['submit', 'button', 'reset', 'image'].includes(elt.type)) included.delete(elt);
                 this.__addInputValues(elt, included, formData, isGet);
             }
             if (submitter?.name) {
                 formData.append(submitter.name, submitter.value)
                 included.add(submitter);
             }
-            let hxInclude = this.__attributeValue(elt, "hx-include");
-            if (hxInclude) {
-                for (let node of this.__findAllExt(elt, hxInclude)) {
-                    if (validate && node.reportValidity && !node.reportValidity()) return
+            for (let node of nodes) {
+                if (node === form) continue;
+                if (validate && node.reportValidity && !node.reportValidity()) return
+                if (node instanceof HTMLFormElement) {
+                    for (let [name, value] of new FormData(node)) formData.append(name, value);
+                } else {
                     this.__addInputValues(node, included, formData);
                 }
             }
