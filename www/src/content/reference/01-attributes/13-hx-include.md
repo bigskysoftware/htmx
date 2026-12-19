@@ -50,7 +50,8 @@ Note that you can use the `:append` modifier to inherit parent values for inclus
 </main>
 ```
 
-Finally, note that if you include a non-input element, all input elements enclosed in that element will be included.
+If you include a form, its values are collected using `FormData(form)`, including values from form-associated
+controls outside the form. If you include another non-input element, the input elements enclosed in it are included.
 
 ## Notes
 
