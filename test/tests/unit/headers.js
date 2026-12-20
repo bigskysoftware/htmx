@@ -34,6 +34,18 @@ describe('Request Headers', function() {
             ctx.request.headers['HX-Source'].should.equal('form#my-form');
         });
 
+        it('formats form element with a field named id', function() {
+            let form = createProcessedHTML('<form id="edit" hx-post="/test"><input type="hidden" name="id" value="42"></form>');
+            let ctx = htmx.__createRequestContext(form, new Event('submit'));
+            ctx.request.headers['HX-Source'].should.equal('form#edit');
+        });
+
+        it('formats form element without an id but with a field named id', function() {
+            let form = createProcessedHTML('<form hx-post="/test"><input type="hidden" name="id" value="42"></form>');
+            let ctx = htmx.__createRequestContext(form, new Event('submit'));
+            ctx.request.headers['HX-Source'].should.equal('form');
+        });
+
     });
 
     describe('HX-Target header', function() {
@@ -51,6 +63,13 @@ describe('Request Headers', function() {
             let ctx = htmx.__createRequestContext(btn, new Event('click'));
             await htmx.__handleTriggerEvent(ctx);
             ctx.request.headers['HX-Target'].should.equal('button#self-btn');
+        });
+
+        it('formats target form with a field named id', async function() {
+            let form = createProcessedHTML('<form id="edit" hx-post="js:"><input type="hidden" name="id" value="42"></form>');
+            let ctx = htmx.__createRequestContext(form, new Event('submit'));
+            await htmx.__handleTriggerEvent(ctx);
+            ctx.request.headers['HX-Target'].should.equal('form#edit');
         });
 
         it('formats body target', async function() {

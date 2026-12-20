@@ -16,6 +16,16 @@ describe('hx-preserve attribute', function() {
         assertTextContentIs('#preserved', 'Original')
     })
 
+    it('preserves a form that has a field named id', async function () {
+        mockResponse('GET', '/test', '<form id="edit" hx-preserve><input type="hidden" name="id" value="42">New</form><div>New</div>')
+        let div = createProcessedHTML('<div hx-get="/test"><form id="edit" hx-preserve><input type="hidden" name="id" value="42">Original</form></div>');
+        let form = find('#edit')
+        div.click()
+        await forRequest()
+        assert.equal(find('#edit'), form)
+        assertTextContentIs('#edit', 'Original')
+    })
+
     it('preserves element state during swap', async function () {
         mockResponse('GET', '/test', '<input id="inp" hx-preserve value="new"/>')
         let div = createProcessedHTML('<div hx-get="/test"><input id="inp" hx-preserve value="old"/></div>');
