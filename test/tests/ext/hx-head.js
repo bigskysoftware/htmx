@@ -292,6 +292,25 @@ describe('hx-head extension', function() {
         
         if (addedLink) addedHeadElts.push(addedLink);
     });
+
+    it('requests all stylesheets before waiting for the first one', async function() {
+        mockResponse('GET', '/page', headResponse(
+            '<link rel="stylesheet" href="data:text/css,.a{}"><link rel="stylesheet" href="data:text/css,.b{}">',
+            '<div>swapped content</div>'
+        ));
+        let div = createProcessedHTML('<div hx-get="/page">click</div>');
+
+        let linksAtFirstLoad;
+        let onLoad = () => linksAtFirstLoad ??= document.head.querySelectorAll('link[href^="data:text/css"]').length;
+        document.head.addEventListener('load', onLoad, true);
+        div.click();
+        await afterMerge();
+        document.head.removeEventListener('load', onLoad, true);
+        addedHeadElts.push(...document.head.querySelectorAll('link[href^="data:text/css"]'));
+
+        assert.equal(linksAtFirstLoad, 2);
+        assert.equal(div.innerText, 'swapped content');
+    });
 });
 
 describe('hx-head + hx-history-cache integration', function () {
