@@ -802,6 +802,11 @@ var htmx = (() => {
 
                 // Guarded: pre-timing checks that determine if event should proceed
                 spec.handler = (evt) => {
+                    // elt was removed without htmx, so drop its listeners on other elements
+                    if (!elt.isConnected && evt.currentTarget !== elt) {
+                        for (let info of spec.listeners) info.fromElt.removeEventListener(info.eventName, info.handler, info);
+                        return;
+                    }
                     if (this.__shouldCancel(evt)) evt.preventDefault();
                     if (spec.from === 'self' && evt.target !== elt) return;
                     if (spec.from === 'outside' && elt.contains(evt.target)) return;

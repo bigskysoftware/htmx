@@ -1580,4 +1580,18 @@ describe('hx-trigger attribute', function() {
     //     this.server.respond()
     //     div.innerHTML.should.equal('Requests: 2')
     // })
+
+    it('removes its from: listeners after the element was removed without htmx', function () {
+        let evaluated = 0
+        window.countEvaluation = () => { evaluated++; return false }
+        let div = createProcessedHTML('<div hx-get="/test" hx-trigger="ping[countEvaluation()] from:body"></div>')
+        div.remove()
+
+        document.body.dispatchEvent(new Event('ping'))
+        playground().append(div)
+        document.body.dispatchEvent(new Event('ping'))
+        delete window.countEvaluation
+
+        assert.equal(evaluated, 0)
+    })
 })
