@@ -554,7 +554,8 @@ var htmx = (() => {
 
             if (requestQueue.admit(
                 syncStrategy,
-                () => this.__issueRequest(ctx), // run when ready
+                // run when ready, or skip to the next one if elt was removed while waiting
+                () => elt.isConnected ? this.__issueRequest(ctx) : requestQueue.continue(),
                 abortRequest                  // abort if replaced
             ) !== "run") return
 
