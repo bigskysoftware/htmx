@@ -74,6 +74,17 @@ describe('Morph Swap Styles Tests', function() {
             assert.isNotNull(div.querySelector('#input2'));
         });
 
+        it('preserves a form that has a field named id', async function() {
+            mockResponse('GET', '/test', '<form id="edit"><input type="hidden" name="id" value="42"><span>updated</span></form>');
+            const div = createProcessedHTML('<div id="target"><p>before</p><form id="edit"><input type="hidden" name="id" value="42"><span>original</span></form></div>');
+            const form = div.querySelector('#edit');
+
+            await htmx.ajax('GET', '/test', {target: '#target', swap: 'innerMorph'});
+
+            assert.equal(div.querySelector('#edit'), form, 'Form with id should be preserved');
+            assert.equal(form.textContent, 'updated');
+        });
+
         it('handles nested elements with ids', async function() {
             mockResponse('GET', '/test', '<div id="outer"><div id="inner">updated</div></div>');
             const div = createProcessedHTML('<div id="target"><div id="outer"><div id="inner">original</div></div></div>');

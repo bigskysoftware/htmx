@@ -430,7 +430,14 @@ var htmx = (() => {
         }
 
         __buildIdentifier(elt) {
-            return `${elt.tagName.toLowerCase()}${elt.id ? '#' + encodeURI(elt.id) : ''}`;
+            let id = this.__idOf(elt);
+            return `${elt.tagName.toLowerCase()}${id ? '#' + encodeURI(id) : ''}`;
+        }
+
+        // A form's named controls shadow its properties: with <input name="id">, form.id is that input
+        __idOf(elt) {
+            let id = elt.id;
+            return typeof id === 'string' ? id : (elt.getAttribute?.('id') ?? '');
         }
 
         __createCoreHeaders(elt) {
@@ -1030,7 +1037,7 @@ var htmx = (() => {
             document.body.insertAdjacentElement('afterend', pantry);
             let newPreservedElts = fragment.querySelectorAll?.(this.__prefixSelector('[hx-preserve]')) || [];
             for (let preservedElt of newPreservedElts) {
-                let currentElt = document.getElementById(preservedElt.id);
+                let currentElt = document.getElementById(this.__idOf(preservedElt));
                 if (currentElt) {
                     this.__moveBefore(pantry, currentElt, null);
                 }
@@ -1040,7 +1047,7 @@ var htmx = (() => {
 
         __restorePreservedElements(pantry) {
             for (let preservedElt of [...pantry.children]) {
-                let newElt = document.getElementById(preservedElt.id);
+                let newElt = document.getElementById(this.__idOf(preservedElt));
                 if (newElt) {
                     this.__moveBefore(newElt.parentNode, preservedElt, newElt);
                     this.__cleanup(newElt)
@@ -1089,7 +1096,8 @@ var htmx = (() => {
         }
 
         __createOOBTask(tasks, elt, oobValue, sourceElement) {
-            let targetSelector = elt.id ? '#' + CSS.escape(elt.id) : null;
+            let id = this.__idOf(elt);
+            let targetSelector = id ? '#' + CSS.escape(id) : null;
             // if oobValue is in "swapStyle:selector" form (no space before colon), split it; otherwise treat as HCON
             let [, style, sel] = oobValue.match(/^(\S+):(.+)/) ?? [];
             if (style) [oobValue, targetSelector] = [style, sel || targetSelector];
@@ -2061,16 +2069,17 @@ var htmx = (() => {
                     }
                 }
 
-                if (!matchedNode && newChild instanceof Element && ctx.persistentIds.has(newChild.id)) {
-                    let escapedId = CSS.escape(newChild.id);
-                    matchedNode = (ctx.target.id === newChild.id && ctx.target) ||
+                let newChildId = newChild instanceof Element && this.__idOf(newChild);
+                if (!matchedNode && newChildId && ctx.persistentIds.has(newChildId)) {
+                    let escapedId = CSS.escape(newChildId);
+                    matchedNode = (this.__idOf(ctx.target) === newChildId && ctx.target) ||
                         ctx.target.querySelector(`[id="${escapedId}"]`) ||
                         ctx.pantry.querySelector(`[id="${escapedId}"]`);
                     let element = matchedNode;
                     while ((element = element.parentNode)) {
                         let idSet = ctx.idMap.get(element);
                         if (idSet) {
-                            idSet.delete(matchedNode.id);
+                            idSet.delete(newChildId);
                             if (!idSet.size) ctx.idMap.delete(element);
                         }
                     }
@@ -2123,7 +2132,7 @@ var htmx = (() => {
             let softMatch = null, displaceMatchCount = 0, scanLimit = this.config.morphScanLimit;
             let newSet = ctx.idMap.get(node), nodeMatchCount = newSet?.size || 0;
             // If node has a non-persistent ID, insert instead of soft matching
-            if (node.id && !newSet) return null;
+            if (this.__idOf(node) && !newSet) return null;
             let cursor = startPoint;
             while (cursor && cursor != endPoint) {
                 let oldSet = ctx.idMap.get(cursor);
@@ -2157,7 +2166,8 @@ var htmx = (() => {
             }
             // Script tags must be identical to match - never patch a script with different content
             if (oldNode.tagName === 'SCRIPT' && !oldNode.isEqualNode(newNode)) return false;
-            return !oldNode.id || oldNode.id === newNode.id;
+            let oldId = this.__idOf(oldNode);
+            return !oldId || oldId === this.__idOf(newNode);
         }
 
         __removeNode(ctx, node) {
@@ -2229,7 +2239,8 @@ var htmx = (() => {
 
         __populateIdMapWithTree(idMap, persistentIds, root, elements) {
             for (const elt of elements) {
-                if (persistentIds.has(elt.id)) {
+                let id = this.__idOf(elt);
+                if (persistentIds.has(id)) {
                     let current = elt;
                     while (current && current !== root) {
                         let idSet = idMap.get(current);
@@ -2237,7 +2248,7 @@ var htmx = (() => {
                             idSet = new Set();
                             idMap.set(current, idSet);
                         }
-                        idSet.add(elt.id);
+                        idSet.add(id);
                         current = current.parentElement;
                     }
                 }
@@ -2256,12 +2267,14 @@ var htmx = (() => {
 
         __createPersistentIds(oldIdElements, newIdElements) {
             let duplicateIds = new Set(), oldIdTagNameMap = new Map();
-            for (const {id, tagName} of oldIdElements) {
+            for (const elt of oldIdElements) {
+                let id = this.__idOf(elt), tagName = elt.tagName;
                 if (oldIdTagNameMap.has(id)) duplicateIds.add(id);
                 else if (id) oldIdTagNameMap.set(id, tagName);
             }
             let persistentIds = new Set();
-            for (const {id, tagName} of newIdElements) {
+            for (const elt of newIdElements) {
+                let id = this.__idOf(elt), tagName = elt.tagName;
                 if (persistentIds.has(id)) duplicateIds.add(id);
                 else if (oldIdTagNameMap.get(id) === tagName) persistentIds.add(id);
             }
@@ -2325,11 +2338,11 @@ var htmx = (() => {
         __startCSSTransitions(fragment, root) {
             let cssAttrs = ['class', 'style', 'width', 'height'];
             let idElements = root.querySelectorAll("[id]");
-            let existingElementsById = Object.fromEntries([...idElements].map(e => [e.id, e]));
+            let existingElementsById = Object.fromEntries([...idElements].map(e => [this.__idOf(e), e]));
             let newElementsWithIds = fragment.querySelectorAll("[id]");
             let restoreTasks = []
             for (let elt of newElementsWithIds) {
-                let existing = existingElementsById[elt.id];
+                let existing = existingElementsById[this.__idOf(elt)];
                 if (existing?.tagName === elt.tagName) {
                     let clone = elt.cloneNode(false); // shallow clone node
                     for (let a of cssAttrs) existing.hasAttribute(a) ? elt.setAttribute(a, existing.getAttribute(a)) : elt.removeAttribute(a);

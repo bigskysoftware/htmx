@@ -16,6 +16,14 @@ describe('hx-swap-oob', function() {
         assertTextContentIs('#oob1', 'OOB Content')
     })
 
+    it('swaps oob form that has a field named id', async function () {
+        mockResponse('GET', '/test', '<div>Main</div><form id="edit" hx-swap-oob="true"><input type="hidden" name="id" value="42">NEW</form>')
+        createProcessedHTML('<div hx-get="/test">Click</div><form id="edit"><input type="hidden" name="id" value="42">OLD</form>');
+        find('[hx-get]').click()
+        await forRequest()
+        assertTextContentIs('#edit', 'NEW')
+    })
+
     it('swaps oob element with innerHTML', async function () {
         mockResponse('GET', '/test', '<div>Main</div><div id="oob2" hx-swap-oob="innerHTML">New Inner</div>')
         createProcessedHTML('<div hx-get="/test">Click</div><div id="oob2"><span>Old</span></div>');
