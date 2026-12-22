@@ -138,6 +138,7 @@
             lastEventId: '',
             delayCanceller: null,
             visibilityHandler: null,
+            unloadHandler: null,
             attempt: 0,
             cancelled: false,
             status: null
@@ -167,6 +168,17 @@
             document.addEventListener('visibilitychange', visibilityHandler);
             connection.visibilityHandler = visibilityHandler;
         }
+
+        // Firefox and WebKit cancel the response body when a navigation starts, before pagehide.
+        // Ending the read here reconnects a page that stays, such as after a download link.
+        // Until a reconnect succeeds, failures come from the unload and are not reported.
+        let leaving = false;
+        let unloadHandler = () => {
+            leaving = true;
+            connection.reader?.cancel();
+        };
+        window.addEventListener('beforeunload', unloadHandler);
+        connection.unloadHandler = unloadHandler;
 
         connection.cancelled = false;
         if (!api.triggerHtmxEvent(element, 'htmx:sse:before:connection', {connection}) || connection.cancelled) {
@@ -234,7 +246,7 @@
                     } catch (e) {
                         clearTimeout(timeoutId);
                         if (ac.signal.aborted && !timedOut) break;
-                        api.triggerHtmxEvent(element, 'htmx:sse:error', {connection, error: e});
+                        if (!leaving) api.triggerHtmxEvent(element, 'htmx:sse:error', {connection, error: e});
                         reconnectRequested = false;
                         connection.attempt++;
                         continue;
@@ -252,6 +264,7 @@
                     }
 
                     connection.status = currentResponse.status;
+                    leaving = false;
                     api.triggerHtmxEvent(element, 'htmx:sse:after:connection', {connection});
                     connection.attempt = 0;
                 }
@@ -314,7 +327,7 @@
                     }
                 } catch (e) {
                     // core aborts its own controller, so check the error too
-                    if (!connection.abortController?.signal?.aborted && e.name !== 'AbortError') {
+                    if (!leaving && !connection.abortController?.signal?.aborted && e.name !== 'AbortError') {
                         api.triggerHtmxEvent(element, 'htmx:sse:error', {connection, error: e});
                     }
                 }
@@ -358,6 +371,9 @@
         if (connection.delayCanceller) connection.delayCanceller();
         if (connection.visibilityHandler) {
             document.removeEventListener('visibilitychange', connection.visibilityHandler);
+        }
+        if (connection.unloadHandler) {
+            window.removeEventListener('beforeunload', connection.unloadHandler);
         }
         api.triggerHtmxEvent(element, 'htmx:sse:close', {connection, reason: reason || 'cleanup'});
         delete element._htmx.sse;
