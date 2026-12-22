@@ -1769,4 +1769,79 @@ describe('hx-sse SSE extension', function() {
 
         stream.close();
     });
+
+    it('a stream the browser cancels after beforeunload fires no htmx:sse:error', async function() {
+        const stream = mockStreamResponse('/unload-read');
+        createProcessedHTML('<button hx-get="/unload-read" hx-config="sse.reconnect:true sse.reconnectDelay:50ms sse.reconnectJitter:0" hx-swap="innerHTML">Go</button>');
+
+        let errors = 0;
+        onDoc('htmx:sse:error', () => { errors++; });
+
+        find('button').click();
+        await waitForEvent('htmx:sse:after:connection');
+
+        // Firefox and WebKit cancel the response body when the navigation starts, before pagehide.
+        window.dispatchEvent(new Event('beforeunload'));
+        stream.error(new TypeError('Load failed'));
+        await new Promise(r => setTimeout(r, 100));
+
+        assert.equal(errors, 0, 'A cancelled body during unload is no stream error');
+    });
+
+    it('a reconnect fetch that fails after beforeunload fires no htmx:sse:error', async function() {
+        let fetchCount = 0;
+        fetchMock.mockResponse('GET', '/unload-fetch', () => {
+            fetchCount++;
+            if (fetchCount === 1) {
+                let ctrl;
+                const body = new ReadableStream({ start(c) { ctrl = c; } });
+                const response = new MockResponse(body, {
+                    headers: { 'Content-Type': 'text/event-stream' }
+                });
+                response.body = body;
+                setTimeout(() => ctrl.close(), 10);
+                return response;
+            }
+            // The navigation starts while the reconnect is in flight, and the browser cancels it.
+            window.dispatchEvent(new Event('beforeunload'));
+            return Promise.reject(new TypeError('Load failed'));
+        });
+
+        createProcessedHTML('<button hx-get="/unload-fetch" hx-config="sse.reconnect:true sse.reconnectDelay:20ms sse.reconnectMaxAttempts:1 sse.reconnectJitter:0" hx-swap="innerHTML">Go</button>');
+
+        let errors = 0;
+        onDoc('htmx:sse:error', () => { errors++; });
+
+        find('button').click();
+        await new Promise(r => setTimeout(r, 200));
+
+        assert.isAtLeast(fetchCount, 2, 'Should have attempted a reconnect');
+        assert.equal(errors, 0, 'A cancelled reconnect during unload is no stream error');
+    });
+
+    it('a page that stays after beforeunload reconnects and reports later errors', async function() {
+        const stream = mockStreamResponse('/unload-stay');
+        createProcessedHTML('<button hx-get="/unload-stay" hx-config="sse.reconnect:true sse.reconnectDelay:20ms sse.reconnectJitter:0" hx-swap="innerHTML">Go</button>');
+
+        let errors = 0;
+        onDoc('htmx:sse:error', () => { errors++; });
+
+        find('button').click();
+        await waitForEvent('htmx:sse:after:connection');
+        stream.send('first', null, '1');
+        await waitForEvent('htmx:sse:after:message');
+
+        // A download link fires beforeunload, and the page stays.
+        window.dispatchEvent(new Event('beforeunload'));
+        await waitForEvent('htmx:sse:after:connection', 1000);
+        assert.equal(lastFetch().request.headers['Last-Event-ID'], '1');
+
+        stream.send('second');
+        await waitForEvent('htmx:sse:after:message');
+        assertTextContentIs('button', 'second');
+
+        stream.error(new Error('stream broken'));
+        await new Promise(r => setTimeout(r, 50));
+        assert.equal(errors, 1, 'An error after the page stayed is reported');
+    });
 });
