@@ -174,6 +174,7 @@ init: (internalAPI) => { api = internalAPI; },
 | `api.determineMethodAndAction(elt, evt)` | Get `{method, action}` for an element |
 | `api.createRequestContext(elt, evt)` | Create a request context |
 | `api.collectFormData(elt, form, submitter, validate, isGet)` | Collect form data |
+| `api.setFormValue(formData, name, value)` | Set a value, with one entry per array item and objects as JSON |
 | `api.getAttributeObject(elt, name, callback, scope)` | Read an object-valued attribute |
 | `api.insertContent(task, cssTransition)` | Insert a swap task's content |
 | `api.morph(oldNode, fragment, innerHTML)` | Morph existing content |

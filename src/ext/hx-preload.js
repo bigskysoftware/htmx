@@ -38,7 +38,7 @@
             let form = elt.form || elt.closest("form");
             let body = api.collectFormData(elt, form, evt.submitter);
             let valsResult = api.getAttributeObject(elt, 'hx-vals', obj => {
-                for (let key in obj) body.set(key, obj[key]);
+                for (let key in obj) api.setFormValue(body, key, obj[key]);
             });
             if (valsResult) await valsResult;
 

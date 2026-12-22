@@ -114,4 +114,16 @@ describe('hx-vals attribute', function() {
         fetchMock.calls[0].request.body.get('b').should.equal('hi');
     });
 
+    it('sends arrays as repeated values and objects as JSON', async function() {
+        mockResponse('POST', '/test', 'Success')
+        let button = createProcessedHTML(
+            '<button hx-post="/test" hx-vals=\'{"ids":[1,2],"filter":{"city":"Berlin"}}\'>Click</button>'
+        );
+        button.click();
+        await forRequest()
+        let body = fetchMock.calls[0].request.body;
+        assert.deepEqual(body.getAll('ids'), ['1', '2']);
+        assert.equal(body.get('filter'), '{"city":"Berlin"}');
+    });
+
 })
