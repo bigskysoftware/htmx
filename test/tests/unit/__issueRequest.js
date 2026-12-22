@@ -427,6 +427,19 @@ describe('__issueRequest unit tests', function() {
         }
     })
 
+    it('does not send a queued request once its element was swapped out', async function () {
+        mockResponse('POST', '/order', '<p>Thanks</p>')
+        let button = createProcessedHTML('<button hx-post="/order" hx-swap="outerHTML">Buy</button>')
+
+        button.click()
+        button.click()
+        await forRequest()
+        await htmx.timeout(20)
+
+        assert.equal(playground().innerHTML, '<p>Thanks</p>')
+        assert.equal(fetchMock.calls.length, 1)
+    })
+
     it('throws clean error for unknown swap style with no extensions', async function () {
         let div = createProcessedHTML('<div hx-get="/test" hx-swap="foobar"></div>')
         let ctx = htmx.__createRequestContext(div, new Event('click'))
