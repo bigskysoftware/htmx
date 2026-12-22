@@ -9,12 +9,12 @@ We start with a search input and an empty table:
 
 ```html
 <h3>
-  Search Contacts
+  <label for="contact-search">Search Contacts</label>
   <span class="htmx-indicator">
     <img src="/img/bars.svg" alt=""/> Searching...
    </span>
 </h3>
-<input class="form-control" type="search"
+<input class="form-control" type="search" id="contact-search"
        name="search" placeholder="Begin Typing To Search Users..."
        hx-post="/search"
        hx-trigger="input changed delay:500ms, keyup[key=='Enter'], load"
@@ -68,13 +68,13 @@ Finally, we show an indicator when the search is in flight with the `hx-indicato
     // templates
     function searchUI() {
       return `  <h3>
-Search Contacts
+<label for="contact-search">Search Contacts</label>
 <span class="htmx-indicator">
 <img src="/img/bars.svg" alt=""/> Searching...
 </span>
 </h3>
 
-<input class="form-control" type="search"
+<input class="form-control" type="search" id="contact-search"
        name="search" placeholder="Begin Typing To Search Users..."
        hx-post="/search"
        hx-trigger="input changed delay:500ms, keyup[key=='Enter'], load"
