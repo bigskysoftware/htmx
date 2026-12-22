@@ -25,6 +25,7 @@
 
         // blocking external script (no async/defer): must init before swap
         if (newNode.tagName === "SCRIPT" && newNode.src && !newNode.async && !newNode.defer) {
+            newElt.async = false // scripts load in parallel but still run in order
             return new Promise((resolve, reject) => {
                 newElt.onload = resolve
                 newElt.onerror = reject
@@ -110,6 +111,9 @@
                 // nodes to append to the head tag
                 nodesToAppend.push(...srcToNewHeadNodes.values())
 
+                let loading = []
+                let previous = null
+
                 // defer scripts need the swapped DOM to exist, so split them out
                 for (const newNode of nodesToAppend) {
                     if (newNode.tagName === "SCRIPT" && newNode.defer) {
@@ -124,11 +128,19 @@
                         }
                     } else {
                         if (api.triggerHtmxEvent(document.body, "htmx:head:before:add", {headElement: newNode}) !== false) {
-                            await appendNode(newNode)
+                            // a script may rely on what comes before it, only consecutive external ones can overlap
+                            if (newNode.tagName === "SCRIPT" && !(newNode.src && previous?.src)) {
+                                await Promise.all(loading)
+                                loading = []
+                            }
+                            loading.push(appendNode(newNode))
+                            previous = newNode
                             added.push(newNode)
                         }
                     }
                 }
+
+                await Promise.all(loading)
 
                 // remove all removed elements, after we have appended the new elements to avoid
                 // additional network requests for things like style sheets
