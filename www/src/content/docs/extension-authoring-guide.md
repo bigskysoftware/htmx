@@ -117,6 +117,7 @@ Available internal API:
 - `determineMethodAndAction(elt, evt)` - Get `{method, action}` for an element
 - `createRequestContext(elt, evt)` - Create a request context
 - `collectFormData(elt, form, submitter, validate, isGet)` - Collect form data
+- `setFormValue(formData, name, value)` - Set a value, with one entry per array item and objects as JSON
 - `getAttributeObject(elt, name, callback, scope)` - Read an object-valued attribute
 - `insertContent(task, cssTransition)` - Insert a swap task's content
 - `morph(oldNode, fragment, innerHTML)` - Morph existing content

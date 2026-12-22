@@ -159,6 +159,7 @@ var htmx = (() => {
                 determineMethodAndAction: this.__determineMethodAndAction.bind(this),
                 createRequestContext: this.__createRequestContext.bind(this),
                 collectFormData: this.__collectFormData.bind(this),
+                setFormValue: this.__setFormValue.bind(this),
                 getAttributeObject: this.__getAttributeObject.bind(this),
                 insertContent: this.__insertContent.bind(this),
                 morph: this.__morph.bind(this),
@@ -491,13 +492,12 @@ var htmx = (() => {
             if (!body) return  // Validation failed
             let valsResult = this.__getAttributeObject(elt, "hx-vals", obj => {
                 ctx.vals = obj; // make available for json extensions
-                for (let key in obj) body.set(key, obj[key]);
+                for (let key in obj) this.__setFormValue(body, key, obj[key]);
             }, {ctx});
             if (valsResult) await valsResult; // Only await if it returned a promise
             if (ctx.values) {
                 for (let k in ctx.values) {
-                    body.delete(k);
-                    body.append(k, ctx.values[k]);
+                    this.__setFormValue(body, k, ctx.values[k]);
                 }
             }
 
@@ -1829,6 +1829,14 @@ var htmx = (() => {
                 }
             }
             return formData
+        }
+
+        // arrays become one entry per item, objects are sent as JSON
+        __setFormValue(formData, name, value) {
+            formData.delete(name);
+            for (let item of Array.isArray(value) ? value : [value]) {
+                formData.append(name, item?.constructor === Object ? JSON.stringify(item) : item);
+            }
         }
 
         __addInputValues(elt, included, formData, isGet) {
