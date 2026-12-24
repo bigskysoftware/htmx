@@ -169,6 +169,10 @@ htmx extensions are split into two categories:
       <td>{% markdown() %}  HTMX extension for interacting with AWS services that require the content hash as part of the request for data integrity verification. {% end %}</td>
     </tr>
     <tr>
+      <td>{% markdown() %}  [plandalf](https://github.com/plandalf/htmx-ext-plandalf/blob/main/README.md)  {% end %}</td>
+      <td>{% markdown() %}  Keeps [Plandalf](https://plandalf.com) buy buttons, inline checkouts and deadline timers working when htmx restores a page from its history cache  {% end %}</td>
+    </tr>
+    <tr>
       <td>{% markdown() %}  [signalr](https://github.com/Renerick/htmx-signalr/blob/master/README.md)  {% end %}</td>
       <td>{% markdown() %}  Provides bidirectional real-time communication via [SignalR](https://github.com/dotnet/AspNetCore/tree/main/src/SignalR).  {% end %}</td>
     </tr>
