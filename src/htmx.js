@@ -760,12 +760,12 @@ var htmx = (() => {
                     if (spec.halt || spec.prevent) evt.preventDefault();
                     if (spec.halt || spec.stop || spec.consume) evt.stopPropagation();
                     if (spec.changed) {
-                        let values = this.__htmxState(elt).changedValues ??= new WeakMap();
                         let target = evt.target;
-                        if (!['checkbox', 'radio'].includes(target?.type)) {
-                            let value = target?.value;
-                            if (values.has(target) && values.get(target) === value) return;
-                            values.set(target, value);
+                        if (target && !['checkbox', 'radio'].includes(target.type)) {
+                            let value = target.value;
+                            let state = this.__htmxState(target);
+                            if (Object.prototype.hasOwnProperty.call(state, 'changedValue') && state.changedValue === value) return;
+                            state.changedValue = value;
                         }
                     }
                     if (spec.once) {
@@ -2194,6 +2194,7 @@ var htmx = (() => {
             this.__copyAttributes(oldNode, newNode);
             if (oldNode instanceof HTMLTextAreaElement && document.activeElement !== oldNode && oldNode.defaultValue != newNode.defaultValue) {
                 oldNode.value = newNode.value;
+                this.__syncChangedValue(oldNode);
             }
             let skipChildren = this.config.morphSkipChildren && oldNode.matches?.(this.config.morphSkipChildren);
             // isEqualNode does not detect template content diff so always morph templates
@@ -2213,6 +2214,7 @@ var htmx = (() => {
                     destination.setAttribute(attr.name, attr.value);
                     if (attr.name === "value" && destination instanceof HTMLInputElement && destination.type !== "file" && document.activeElement !== destination) {
                             destination.value = attr.value;
+                            this.__syncChangedValue(destination);
                     }
                 }
             }
@@ -2225,6 +2227,11 @@ var htmx = (() => {
                 }
             }
             if (needsReinit) this.__cleanup(destination, true);
+        }
+
+        __syncChangedValue(elt) {
+            let state = elt._htmx_state;
+            if (state) state.changedValue = elt.value;
         }
 
         __populateIdMapWithTree(idMap, persistentIds, root, elements) {

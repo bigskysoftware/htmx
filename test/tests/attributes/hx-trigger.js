@@ -309,6 +309,42 @@ describe('hx-trigger attribute', function() {
         fetchMock.calls.length.should.equal(1)
     })
     
+    it('changed modifier compares against a value written by a morph swap', async function () {
+        mockResponse('GET', '/test', 'Changed!')
+        mockResponse('GET', '/reset', '<input id="amount" value="0" hx-get="/test" hx-swap="none" hx-trigger="input changed">')
+        mockResponse('GET', '/test', 'Changed!')
+        let box = createProcessedHTML('<div id="box"><input id="amount" value="" hx-get="/test" hx-swap="none" hx-trigger="input changed"></div>')
+        let input = find('#amount')
+        input.value = '3'
+        input.dispatchEvent(new Event('input', {bubbles: true}))
+        await forRequest()
+        fetchMock.calls.length.should.equal(1)
+        await htmx.ajax('GET', '/reset', {target: '#box', swap: 'innerMorph'})
+        find('#amount').value.should.equal('0')
+        find('#amount').value = '3'
+        find('#amount').dispatchEvent(new Event('input', {bubbles: true}))
+        await forRequest()
+        fetchMock.calls.length.should.equal(3)
+    })
+
+    it('changed modifier compares against a textarea value written by a morph swap', async function () {
+        mockResponse('GET', '/test', 'Changed!')
+        mockResponse('GET', '/reset', '<textarea id="notes" hx-get="/test" hx-swap="none" hx-trigger="input changed">reset</textarea>')
+        mockResponse('GET', '/test', 'Changed!')
+        let box = createProcessedHTML('<div id="box"><textarea id="notes" hx-get="/test" hx-swap="none" hx-trigger="input changed">old</textarea></div>')
+        let notes = find('#notes')
+        notes.value = 'typed'
+        notes.dispatchEvent(new Event('input', {bubbles: true}))
+        await forRequest()
+        fetchMock.calls.length.should.equal(1)
+        await htmx.ajax('GET', '/reset', {target: '#box', swap: 'innerMorph'})
+        find('#notes').value.should.equal('reset')
+        find('#notes').value = 'typed'
+        find('#notes').dispatchEvent(new Event('input', {bubbles: true}))
+        await forRequest()
+        fetchMock.calls.length.should.equal(3)
+    })
+
     it('changed modifier with delay — blur fires immediately and pending timer does not double-fire', async function () {
         mockResponse('GET', '/test', 'Saved!')
         mockResponse('GET', '/test', 'Saved!')
