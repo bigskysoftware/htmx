@@ -38,4 +38,4 @@ When used alongside the [`hx-history-cache`](/extensions/hx-history-cache) exten
 
 ### How It Works
 
-Before a page is saved to the history cache, the extension serializes each Alpine component's reactive data to a `data-alpine-state` attribute, then tears down the Alpine tree so the snapshot is clean HTML. On restore, it re-applies the saved values back into the live Alpine data stack after Alpine has re-initialized the restored content.
+Before a page is saved to the history cache, the extension serializes each Alpine component's reactive data to a `data-alpine-state` attribute on the live history element. On restore, it re-applies the saved values back into the live Alpine data stack after Alpine has re-initialized the restored content.
