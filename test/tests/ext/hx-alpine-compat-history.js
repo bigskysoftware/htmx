@@ -211,36 +211,50 @@
         assert.equal(elt.querySelector('#cat').textContent, 'all');
     });
 
-    it('teleport target is empty after destroyTree runs before snapshot', async function () {
-        let cachedPath = location.pathname + location.search;
+    it('saves Alpine state without destroying the live history target', async function () {
         createProcessedHTML(`
-            <div id="tp-target3"></div>
             <div hx-history-elt></div>
-            <button hx-get="/page2" hx-push-url="/page2">go</button>
+            <button hx-get="/page2" hx-push-url="/page2" hx-target="#area">go</button>
+            <div id="area"></div>
         `);
         historyElt = playground().querySelector('[hx-history-elt]');
         historyElt.innerHTML =
-            '<div x-data>' +
-            '  <template x-teleport="#tp-target3"><div>content</div></template>' +
+            '<div x-data="{ count: 0 }">' +
+            '  <span x-text="count"></span>' +
+            '  <button type="button" id="inc" @click="count++">inc</button>' +
             '</div>';
         htmx.process(historyElt);
         await htmx.timeout(50);
 
-        let childCountAtSnapshot = null;
-        document.addEventListener('htmx:history:cache:before:save', () => {
-            childCountAtSnapshot = playground().querySelector('#tp-target3').children.length;
-        }, { once: true });
+        let component = historyElt.querySelector('[x-data]');
+        Alpine.$data(component).count = 7;
+        await htmx.timeout(10);
 
-        let savedState;
-        document.addEventListener('htmx:history:cache:after:save', () => {
-            savedState = { ...history.state };
+        let destroyedLiveTarget = false;
+        let originalDestroyTree = Alpine.destroyTree;
+        Alpine.destroyTree = function (root, walker) {
+            if (root === historyElt) destroyedLiveTarget = true;
+            return originalDestroyTree.call(this, root, walker);
+        };
+
+        let savedContent = null;
+        document.addEventListener('htmx:history:cache:after:save', e => {
+            savedContent = e.detail.content;
         }, { once: true });
 
         mockResponse('GET', '/page2', '<p>page 2</p>');
-        playground().querySelector('button').click();
+        playground().querySelector('[hx-get="/page2"]').click();
         await forRequest();
+        Alpine.destroyTree = originalDestroyTree;
 
-        assert.equal(childCountAtSnapshot, 0);
+        assert.isFalse(destroyedLiveTarget);
+        assert.equal(Alpine.$data(component).count, 7);
+        component.querySelector('#inc').click();
+        await htmx.timeout(10);
+        assert.equal(historyElt.querySelector('span').textContent, '8');
+        let snapshot = document.createElement('div');
+        snapshot.innerHTML = savedContent;
+        assert.equal(JSON.parse(snapshot.querySelector('[x-data]').getAttribute('data-alpine-state')).count, 7);
     });
 
 });

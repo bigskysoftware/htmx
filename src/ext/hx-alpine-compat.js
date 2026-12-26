@@ -76,13 +76,12 @@
         },
 
         htmx_history_cache_before_save: (elt, detail) => {
-            if (!window.Alpine?.destroyTree) return;
+            if (!window.Alpine) return;
             detail.target.querySelectorAll('[x-data]').forEach(el => {
                 if (el._x_dataStack) {
                     el.setAttribute('data-alpine-state', JSON.stringify(el._x_dataStack[0]));
                 }
             });
-            window.Alpine.destroyTree(detail.target);
         },
 
         htmx_history_cache_after_restore: (elt, detail) => {
