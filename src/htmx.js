@@ -999,13 +999,15 @@ var htmx = (() => {
         }
 
         /**
-         * Remove listeners, timers, and observers from elt and all its powered descendants.
+         * Remove listeners, timers, and observers from elt and, by default, its powered descendants.
          * When force is true, also delete their htmx state so a re-process fully re-initializes them.
          * @param {Element} elt
          * @param {boolean} [force]
+         * @param {boolean} [includeDescendants=true]
          */
-        __cleanup(elt, force) {
-            let elts = [elt, ...elt.querySelectorAll?.('[data-htmx-powered]') ?? []];
+        __cleanup(elt, force, includeDescendants = true) {
+            let descendants = includeDescendants ? elt.querySelectorAll?.('[data-htmx-powered]') : null;
+            let elts = [elt, ...descendants ?? []];
             for (let e of elts) {
                 if (!e._htmx) continue;
                 this.__trigger(e, "htmx:before:cleanup")
@@ -2205,11 +2207,19 @@ var htmx = (() => {
         __copyAttributes(destination, source) {
             let attributesToIgnore = this.config.morphIgnore || [];
             let needsReinit = false;
-            let isHxAttr = name => this.__prefixes('hx-').some(p => name.startsWith(p));
+            let affectsDescendants = false;
+            let noteChangedAttribute = name => {
+                if (!this.__prefixes('hx-').some(prefix => name.startsWith(prefix))) return;
+                needsReinit = true;
+                // Plain request URLs are element-local. Keep subtree cleanup for
+                // attributes that may affect descendants and for implicit inheritance.
+                affectsDescendants ||= this.config.implicitInheritance ||
+                    !['action', ...this.#verbs].some(action => this.__prefixes('hx-' + action).includes(name));
+            };
             for (const attr of source.attributes) {
                 if (!attributesToIgnore.some(p => attr.name.startsWith(p)) && destination.getAttribute(attr.name) !== attr.value) {
-                    if (isHxAttr(attr.name)) needsReinit = true;
                     if (!this.__triggerExtensions(destination, 'htmx:before:morph:attr', { attrName: attr.name, newValue: attr.value })) continue;
+                    noteChangedAttribute(attr.name);
                     destination.setAttribute(attr.name, attr.value);
                     if (attr.name === "value" && destination instanceof HTMLInputElement && destination.type !== "file" && document.activeElement !== destination) {
                             destination.value = attr.value;
@@ -2219,12 +2229,12 @@ var htmx = (() => {
             for (let i = destination.attributes.length - 1; i >= 0; i--) {
                 let attr = destination.attributes[i];
                 if (attr && !source.hasAttribute(attr.name) && !attributesToIgnore.some(p => attr.name.startsWith(p))) {
-                    if (isHxAttr(attr.name)) needsReinit = true;
                     if (!this.__triggerExtensions(destination, 'htmx:before:morph:attr', { attrName: attr.name, newValue: null })) continue;
+                    noteChangedAttribute(attr.name);
                     destination.removeAttribute(attr.name);
                 }
             }
-            if (needsReinit) this.__cleanup(destination, true);
+            if (needsReinit) this.__cleanup(destination, true, affectsDescendants);
         }
 
         __populateIdMapWithTree(idMap, persistentIds, root, elements) {

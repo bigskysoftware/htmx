@@ -613,6 +613,48 @@ describe('Morph Swap Styles Tests', function() {
             assert.equal(child.textContent, 'response');
         });
 
+        it('preserves a delayed child request when the parent request URL changes', async function() {
+            mockResponse('GET', /\/search\?q=a$/, 'found');
+            mockResponse('GET', /\/box\?version=2$/, 'refreshed');
+            const content = version => `<div id="box" hx-get="/box?version=${version}" hx-trigger="refresh">
+                <input name="q" hx-get="/search" hx-trigger="input delay:30ms" hx-target="#result">
+                <output id="result"></output>
+            </div>`;
+            const box = createProcessedHTML(content(1));
+            const input = box.querySelector('input');
+            input.value = 'a';
+            const searched = forRequest(500);
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+
+            await htmx.swap({target: box, text: content(2), swap: 'outerMorph'});
+            await searched;
+
+            assert.strictEqual(box.querySelector('input'), input);
+            assert.equal(box.querySelector('#result').textContent, 'found');
+            const refreshed = forRequest();
+            box.dispatchEvent(new Event('refresh'));
+            await refreshed;
+            assert.equal(box.textContent, 'refreshed');
+        });
+
+        it('still reinitializes descendants when an inherited boost changes', async function() {
+            mockResponse('GET', '/link', 'boosted');
+            const box = createProcessedHTML('<div id="box"><a href="/link" hx-target="#result">link</a><output id="result"></output></div>');
+            const link = box.querySelector('a');
+            assert.isNull(link.getAttribute('data-htmx-powered'));
+
+            await htmx.swap({target: box, text: '<div id="box" hx-boost:inherited="true"><a href="/link" hx-target="#result">link</a><output id="result"></output></div>', swap: 'outerMorph'});
+            assert.strictEqual(box.querySelector('a'), link);
+            assert.equal(link.getAttribute('data-htmx-powered'), 'true');
+            const request = forRequest();
+            link.click();
+            await request;
+            assert.equal(box.querySelector('#result').textContent, 'boosted');
+
+            await htmx.swap({target: box, text: '<div id="box"><a href="/link" hx-target="#result">link</a><output id="result"></output></div>', swap: 'outerMorph'});
+            assert.isNull(link.getAttribute('data-htmx-powered'));
+        });
+
         it('processes new htmx attributes on inserted elements during outerMorph', async function() {
             mockResponse('GET', '/test', '<div id="target"><button id="existing">Existing</button><button id="new" hx-get="/new">New Button</button></div>');
             const container = createProcessedHTML('<div><div id="target"><button id="existing">Existing</button></div></div>');
