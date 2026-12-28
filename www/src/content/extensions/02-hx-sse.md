@@ -265,6 +265,10 @@ You can configure `hx-sse` in three places:
 
 These values are read when stream handling begins.
 
+For `hx-sse:connect`, automatic reconnection also applies when the first
+request fails, such as when the server is restarting. The element keeps its
+current content while waiting for the stream.
+
 ### Replay Messages
 
 Add [`id:`](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events#id) to recover messages missed while disconnected:
@@ -525,7 +529,7 @@ document.addEventListener('htmx:sse:close', event => {
 
 ### `htmx:sse:error`
 
-Fires when reading or reconnecting to an SSE stream fails.
+Fires when connecting to or reading an SSE stream fails.
 
 ```js
 document.addEventListener('htmx:sse:error', event => {
@@ -536,7 +540,7 @@ document.addEventListener('htmx:sse:error', event => {
 - `connection`: the failed connection, when available
 - `url`: the SSE URL when setup fails before a connection exists
 - `error`: the error value
-- `status`: the HTTP status for a failed reconnect response, when available
+- `status`: the HTTP status for a failed connection response, when available
 
 ### `hx:release`
 
@@ -623,7 +627,7 @@ Defaults to `60000` milliseconds. Use milliseconds or a time string.
 
 ### `sse.reconnectMaxAttempts`
 
-Limit how many times a closed stream tries to reconnect.
+Limit how many times a failed or closed stream tries to reconnect.
 
 ```html
 <meta name="htmx-config" content="sse.reconnectMaxAttempts:5">

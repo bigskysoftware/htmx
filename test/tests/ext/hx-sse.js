@@ -62,6 +62,47 @@ describe('hx-sse SSE extension', function() {
         stream.close();
     });
 
+    for (let status of [503, null]) {
+        it(`retries an initial SSE ${status ?? 'network'} failure without swapping the error`, async function() {
+            let url = '/initial-sse-failure';
+            const stream = mockStreamResponse(url);
+            mockResponse('GET', url, () => {
+                if (status === null) throw new TypeError('Network failure');
+                return new MockResponse('Service unavailable', {status});
+            }, {once: true});
+            let didConnect = waitForEvent('htmx:sse:after:connection', 1000);
+            createProcessedHTML('<div hx-sse:connect="/initial-sse-failure" hx-config="sse.reconnectDelay:5ms sse.reconnectJitter:0 sse.reconnectMaxAttempts:1">Waiting</div>');
+
+            assert.isNotNull(await didConnect);
+            assert.equal(fetchMock.getCalls().length, 2);
+            assertTextContentIs('[hx-sse\\:connect]', 'Waiting');
+
+            let didSwap = waitForEvent('htmx:before:swap');
+            let didReceive = waitForEvent('htmx:sse:after:message');
+            stream.send('Connected');
+            assert.isNotNull(await didReceive);
+            assert.equal((await didSwap).detail.ctx.response.status, 200);
+            assertTextContentIs('[hx-sse\\:connect]', 'Connected');
+            stream.close();
+        });
+    }
+
+    it('does not retry an initial SSE failure after the source is removed', async function() {
+        const url = '/removed-sse';
+        mockResponse('GET', url, 'Service unavailable', {status: 503});
+        let beforeRetry = new Promise(resolve => {
+            onDoc('htmx:sse:before:connection', event => {
+                if (event.detail.connection.attempt === 1) resolve();
+            });
+        });
+        createProcessedHTML('<div hx-sse:connect="/removed-sse" hx-config="sse.reconnectDelay:50ms sse.reconnectJitter:0"></div>');
+        await beforeRetry;
+
+        find('[hx-sse\\:connect]').remove();
+        await htmx.timeout(75);
+        assert.equal(fetchMock.getCalls().length, 1);
+    });
+
     it('continuous stream reconnects with exponential backoff', async function() {
         const stream = mockStreamResponse('/reconnect');
         createProcessedHTML('<button hx-get="/reconnect" hx-config="sse.reconnect:true sse.reconnectDelay:50ms sse.reconnectMaxAttempts:3 sse.reconnectJitter:0" hx-swap="innerHTML">Connect</button>');
