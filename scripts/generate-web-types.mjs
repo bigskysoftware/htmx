@@ -1,5 +1,66 @@
 import fs from 'fs'
 
+/**
+ * Web-Types `#...` before `#item` treats colon-separated prefixes as extra segments, so
+ * `hx-on::before:request` is validated as event `request` instead of `before:request`.
+ *
+ */
+export function buildHxOnPattern() {
+  return {
+    or: [
+      {
+        items: ['/js/events'],
+        template: ['hx-on:', '#...', '#item:JS event']
+      },
+      {
+        items: ['/js/htmx-events'],
+        template: ['hx-on::', '#item:HTMX event']
+      }
+    ]
+  }
+}
+
+/** @param {string} name */
+export function camelCaseToColonEventName(name) {
+  return name.replace(/([a-z\d])([A-Z])/g, '$1:$2').toLowerCase()
+}
+
+/**
+ * @param {string} attrName
+ * @returns {string | null}
+ */
+export function simulateBuggyHxOnHtmxShorthandSplit(attrName) {
+  const prefix = 'hx-on::'
+  if (!attrName.startsWith(prefix)) {
+    return null
+  }
+  const suffix = attrName.slice(prefix.length)
+  const colonIndex = suffix.indexOf(':')
+  if (colonIndex === -1) {
+    return suffix
+  }
+  return suffix.slice(colonIndex + 1)
+}
+
+/**
+ * @param {string} attrName
+ * @param {ReturnType<typeof buildHxOnPattern>} pattern
+ * @returns {string[]}
+ */
+export function eventNamesFromHxOnAttribute(attrName, pattern) {
+  if (attrName.startsWith('hx-on::')) {
+    const htmxPattern = pattern.or[1]
+    if (htmxPattern.template.includes('#...')) {
+      return []
+    }
+    return [attrName.slice('hx-on::'.length)]
+  }
+  if (attrName.startsWith('hx-on:')) {
+    return [attrName.slice('hx-on:'.length)]
+  }
+  return []
+}
+
 const classes = []
 const attributes = []
 const events = []
@@ -85,18 +146,7 @@ function readAttributeInfo(name, file) {
 
   let pattern
   if (name === 'hx-on') {
-    pattern = {
-      or: [
-        {
-          items: ['/js/events'],
-          template: ['hx-on:', '#...', '#item:JS event']
-        },
-        {
-          items: ['/js/htmx-events'],
-          template: ['hx-on::', '#...', '#item:HTMX event']
-        }
-      ]
-    }
+    pattern = buildHxOnPattern()
   }
 
   return {
@@ -134,11 +184,20 @@ function readEventInfo() {
     let name = match[1]
     if (name && name.startsWith('htmx:')) {
       name = name.slice(5)
-      events.push({
+      const entry = {
         name,
         description: match[2],
         'doc-url': 'https://htmx.org/events/#htmx:' + name
-      })
+      }
+      events.push(entry)
+      const colonName = camelCaseToColonEventName(name)
+      if (colonName !== name && colonName !== name.toLowerCase()) {
+        events.push({
+          ...entry,
+          name: colonName,
+          'doc-url': 'https://htmx.org/events/#htmx:' + colonName
+        })
+      }
     }
     match = expr.exec(content)
   }

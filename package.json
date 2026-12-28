@@ -40,6 +40,7 @@
     "test:ci": "npm run lint && npm run types-check && npm run test:all",
     "ws-tests": "cd ./test/ws-sse && node ./server.js",
     "web-types-generate": "node ./scripts/generate-web-types.mjs",
+    "web-types-test": "node --test test/generate-web-types.test.mjs",
     "www": "bash ./scripts/www.sh",
     "sha": "bash ./scripts/sha.sh",
     "update-sha": "bash ./scripts/update-sha.sh"
