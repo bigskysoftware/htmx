@@ -140,7 +140,6 @@
                 ],
                 "template": [
                   "hx-on::",
-                  "#...",
                   "#item:HTMX event"
                 ]
               }
@@ -366,9 +365,19 @@
           "doc-url": "https://htmx.org/events/#htmx:afterOnLoad"
         },
         {
+          "name": "after:on:load",
+          "description": "This event is triggered after an AJAX `onload` has finished.  Note that this does not mean that the content\nhas been swapped or settled yet, only that the request has finished.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request or if the body no longer contains the element then the closest parent\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:after:on:load"
+        },
+        {
           "name": "afterProcessNode",
           "description": "This event is triggered after htmx has initialized a DOM node.  It can be useful for extensions to build additional features onto a node.\n\n##### Details\n\n* `detail.elt` - the element being initialized\n\n",
           "doc-url": "https://htmx.org/events/#htmx:afterProcessNode"
+        },
+        {
+          "name": "after:process:node",
+          "description": "This event is triggered after htmx has initialized a DOM node.  It can be useful for extensions to build additional features onto a node.\n\n##### Details\n\n* `detail.elt` - the element being initialized\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:after:process:node"
         },
         {
           "name": "afterRequest",
@@ -376,9 +385,19 @@
           "doc-url": "https://htmx.org/events/#htmx:afterRequest"
         },
         {
+          "name": "after:request",
+          "description": "This event is triggered after an AJAX request has finished either in the case of a successful request (although\none that may have returned a remote error code such as a `404`) or in a network error situation.  This event\ncan be paired with [`htmx:beforeRequest`](#htmx:beforeRequest) to wrap behavior around a request cycle.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request or if the body no longer contains the element then the closest parent\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n* `detail.successful` - true if the matched [`htmx.config.responseHandling`](@/docs.md#response-handling) rule did not\n  mark the response as an error (by default, 2xx and 3xx codes), or `detail.isError` was set to `false` in the\n  `htmx:beforeSwap` event\n* `detail.failed` - the inverse of `detail.successful`\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:after:request"
+        },
+        {
           "name": "afterSettle",
           "description": "This event is triggered after the DOM has [settled](@/docs.md#request-operations).\n\n##### Details\n\n* `detail.elt` - the updated element\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:afterSettle"
+        },
+        {
+          "name": "after:settle",
+          "description": "This event is triggered after the DOM has [settled](@/docs.md#request-operations).\n\n##### Details\n\n* `detail.elt` - the updated element\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:after:settle"
         },
         {
           "name": "afterSwap",
@@ -386,9 +405,19 @@
           "doc-url": "https://htmx.org/events/#htmx:afterSwap"
         },
         {
+          "name": "after:swap",
+          "description": "This event is triggered after new content has been [swapped into the DOM](@/docs.md#swapping).\n\n##### Details\n\n* `detail.elt` - the swapped in element\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:after:swap"
+        },
+        {
           "name": "beforeCleanupElement",
           "description": "This event is triggered before htmx [disables](@/attributes/hx-disable.md) an element or removes it from the DOM.\n\n##### Details\n\n* `detail.elt` - the element to be cleaned up\n\n",
           "doc-url": "https://htmx.org/events/#htmx:beforeCleanupElement"
+        },
+        {
+          "name": "before:cleanup:element",
+          "description": "This event is triggered before htmx [disables](@/attributes/hx-disable.md) an element or removes it from the DOM.\n\n##### Details\n\n* `detail.elt` - the element to be cleaned up\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:cleanup:element"
         },
         {
           "name": "beforeOnLoad",
@@ -396,9 +425,19 @@
           "doc-url": "https://htmx.org/events/#htmx:beforeOnLoad"
         },
         {
+          "name": "before:on:load",
+          "description": "This event is triggered before any response processing occurs.  If you call `preventDefault()` on the event to cancel it, no swap will occur.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:on:load"
+        },
+        {
           "name": "beforeProcessNode",
           "description": "This event is triggered before htmx initializes a DOM node and has processed all of its `hx-` attributes.  This gives extensions and other external code the ability to modify the contents of a DOM node before it is processed.\n\n##### Details\n\n* `detail.elt` - the element being initialized\n\n",
           "doc-url": "https://htmx.org/events/#htmx:beforeProcessNode"
+        },
+        {
+          "name": "before:process:node",
+          "description": "This event is triggered before htmx initializes a DOM node and has processed all of its `hx-` attributes.  This gives extensions and other external code the ability to modify the contents of a DOM node before it is processed.\n\n##### Details\n\n* `detail.elt` - the element being initialized\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:process:node"
         },
         {
           "name": "beforeRequest",
@@ -406,9 +445,19 @@
           "doc-url": "https://htmx.org/events/#htmx:beforeRequest"
         },
         {
+          "name": "before:request",
+          "description": "This event is triggered before an AJAX request is issued.  If you call `preventDefault()` on the event to cancel it, no request will occur.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.boosted` - true if the request is via an element using boosting\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:request"
+        },
+        {
           "name": "beforeSend",
           "description": "This event is triggered right before a request is sent.  You may not cancel the request with this event.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:beforeSend"
+        },
+        {
+          "name": "before:send",
+          "description": "This event is triggered right before a request is sent.  You may not cancel the request with this event.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:send"
         },
         {
           "name": "beforeSwap",
@@ -416,14 +465,29 @@
           "doc-url": "https://htmx.org/events/#htmx:beforeSwap"
         },
         {
+          "name": "before:swap",
+          "description": "This event is triggered before any new content has been [swapped into the DOM](@/docs.md#swapping).\nMost values on `detail` can be set to override subsequent behavior, other than where response headers take precedence.\nIf you call `preventDefault()` on the event to cancel it, no swap will occur.\n\nYou can modify the default swap behavior by modifying the `shouldSwap`, `selectOverride`, `swapOverride` and `target` properties of the event detail.\nSee the documentation on [configuring swapping](@/docs.md#modifying_swapping_behavior_with_events) for more details.\n\n##### Details\n\n* `detail.elt` - the target of the swap\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.boosted` - true if the request is via an element using boosting\n* `detail.requestConfig` - the configuration of the AJAX request\n* `detail.requestConfig.elt` - the element that dispatched the request\n* `detail.shouldSwap` - if the content will be swapped (defaults to `false` for non-200 response codes)\n* `detail.ignoreTitle` - if `true` any title tag in the response will be ignored\n* `detail.isError` - whether error events should be triggered and also determines the values of `detail.successful` and `detail.failed` in later events\n* `detail.serverResponse` - the server response as text to be used for the swap\n* `detail.selectOverride` - add this to use instead of an [`hx-select`](@/attributes/hx-select.md) value\n* `detail.swapOverride` - add this to use instead of an [`hx-swap`](@/attributes/hx-swap.md) value\n* `detail.target` - the target of the swap\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:swap"
+        },
+        {
           "name": "beforeTransition",
           "description": "This event is triggered before a [View Transition](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API) \nwrapped swap occurs.  If you call `preventDefault()` on the event to cancel it, the View Transition will not occur and the normal swapping logic will\nhappen instead.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.boosted` - true if the request is via an element using boosting\n* `detail.requestConfig` - the configuration of the AJAX request\n* `detail.shouldSwap` - if the content will be swapped (defaults to `false` for non-200 response codes)\n* `detail.target` - the target of the swap\n\n",
           "doc-url": "https://htmx.org/events/#htmx:beforeTransition"
         },
         {
+          "name": "before:transition",
+          "description": "This event is triggered before a [View Transition](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API) \nwrapped swap occurs.  If you call `preventDefault()` on the event to cancel it, the View Transition will not occur and the normal swapping logic will\nhappen instead.\n\n##### Details\n\n* `detail.elt` - the element that dispatched the request\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.boosted` - true if the request is via an element using boosting\n* `detail.requestConfig` - the configuration of the AJAX request\n* `detail.shouldSwap` - if the content will be swapped (defaults to `false` for non-200 response codes)\n* `detail.target` - the target of the swap\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:transition"
+        },
+        {
           "name": "configRequest",
           "description": "This event is triggered after htmx has collected parameters for inclusion in the request.  It can be\nused to include or update the parameters that htmx will send:\n\n```javascript\ndocument.body.addEventListener('htmx:configRequest', function(evt) {\n    evt.detail.parameters['auth_token'] = getAuthToken(); // add a new parameter into the mix\n});\n```\n\nNote that if an input value appears more than once the value in the `parameters` object will be an array, rather\nthan a single value.\n\n##### Details\n\n* `detail.parameters` - the parameters that will be submitted in the request\n* `detail.unfilteredParameters` - the parameters that were found before filtering by [`hx-params`](@/attributes/hx-params.md)\n* `detail.headers` - the request headers\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.verb` - the HTTP verb in use\n\n",
           "doc-url": "https://htmx.org/events/#htmx:configRequest"
+        },
+        {
+          "name": "config:request",
+          "description": "This event is triggered after htmx has collected parameters for inclusion in the request.  It can be\nused to include or update the parameters that htmx will send:\n\n```javascript\ndocument.body.addEventListener('htmx:configRequest', function(evt) {\n    evt.detail.parameters['auth_token'] = getAuthToken(); // add a new parameter into the mix\n});\n```\n\nNote that if an input value appears more than once the value in the `parameters` object will be an array, rather\nthan a single value.\n\n##### Details\n\n* `detail.parameters` - the parameters that will be submitted in the request\n* `detail.unfilteredParameters` - the parameters that were found before filtering by [`hx-params`](@/attributes/hx-params.md)\n* `detail.headers` - the request headers\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.verb` - the HTTP verb in use\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:config:request"
         },
         {
           "name": "confirm",
@@ -436,9 +500,19 @@
           "doc-url": "https://htmx.org/events/#htmx:historyCacheError"
         },
         {
+          "name": "history:cache:error",
+          "description": "This event is triggered when an attempt to save the cache to `localStorage` fails\n\n##### Details\n\n* `detail.cause` - the `Exception` that was thrown when attempting to save history to `localStorage`\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:history:cache:error"
+        },
+        {
           "name": "historyCacheHit",
           "description": "This event is triggered when a cache hit occurs when restoring history\n\nYou can prevent the history restoration via `preventDefault()` to allow alternative restore handling.\nYou can also override the details of the history restoration request in this event if required\n\n##### Details\n\n* `detail.historyElt` - the history element or body that will get replaced\n* `detail.item.content` - the content of the cache that will be swapped in\n* `detail.item.title` - the page title to update from the cache\n* `detail.path` - the path and query of the page being restored\n* `detail.swapSpec` - the swapSpec to be used containing the defatul swapStyle='innerHTML'\n\n",
           "doc-url": "https://htmx.org/events/#htmx:historyCacheHit"
+        },
+        {
+          "name": "history:cache:hit",
+          "description": "This event is triggered when a cache hit occurs when restoring history\n\nYou can prevent the history restoration via `preventDefault()` to allow alternative restore handling.\nYou can also override the details of the history restoration request in this event if required\n\n##### Details\n\n* `detail.historyElt` - the history element or body that will get replaced\n* `detail.item.content` - the content of the cache that will be swapped in\n* `detail.item.title` - the page title to update from the cache\n* `detail.path` - the path and query of the page being restored\n* `detail.swapSpec` - the swapSpec to be used containing the defatul swapStyle='innerHTML'\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:history:cache:hit"
         },
         {
           "name": "historyCacheMiss",
@@ -446,9 +520,19 @@
           "doc-url": "https://htmx.org/events/#htmx:historyCacheMiss"
         },
         {
+          "name": "history:cache:miss",
+          "description": "This event is triggered when a cache miss occurs when restoring history\n\nYou can prevent the history restoration via `preventDefault()` to allow alternative restore handling.\nYou can also modify the xhr request or other details before it makes the the request to restore history\n\n##### Details\n\n* `detail.historyElt` - the history element or body that will get replaced\n* `detail.xhr` - the `XMLHttpRequest` that will retrieve the remote content for restoration\n* `detail.path` - the path and query of the page being restored\n* `detail.swapSpec` - the swapSpec to be used containing the defatul swapStyle='innerHTML'\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:history:cache:miss"
+        },
+        {
           "name": "historyCacheMissLoadError",
           "description": "This event is triggered when a cache miss occurs and a response has been retrieved from the server\nfor the content to restore, but the response is an error (e.g. `404`)\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.path` - the path and query of the page being restored\n\n",
           "doc-url": "https://htmx.org/events/#htmx:historyCacheMissLoadError"
+        },
+        {
+          "name": "history:cache:miss:load:error",
+          "description": "This event is triggered when a cache miss occurs and a response has been retrieved from the server\nfor the content to restore, but the response is an error (e.g. `404`)\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.path` - the path and query of the page being restored\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:history:cache:miss:load:error"
         },
         {
           "name": "historyCacheMissLoad",
@@ -456,14 +540,29 @@
           "doc-url": "https://htmx.org/events/#htmx:historyCacheMissLoad"
         },
         {
+          "name": "history:cache:miss:load",
+          "description": "This event is triggered when a cache miss occurs and a response has been retrieved successfully from the server\nfor the content to restore\n\nYou can modify the details before it makes the swap to restore the history\n\n##### Details\n\n* `detail.historyElt` - the history element or body that will get replaced\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.path` - the path and query of the page being restored\n* `detail.response` - the response text that will be swapped in\n* `detail.swapSpec` - the swapSpec to be used containing the defatul swapStyle='innerHTML'\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:history:cache:miss:load"
+        },
+        {
           "name": "historyRestore",
           "description": "This event is triggered when htmx handles a history restoration action\n\n##### Details\n\n* `detail.path` - the path and query of the page being restored\n* `detail.cacheMiss` - set `true` if restore was a cache miss\n* `detail.serverResponse` - with cache miss has the response text replaced\n* `detail.item` - with cache hit the cache details that was restored\n\n",
           "doc-url": "https://htmx.org/events/#htmx:historyRestore"
         },
         {
+          "name": "history:restore",
+          "description": "This event is triggered when htmx handles a history restoration action\n\n##### Details\n\n* `detail.path` - the path and query of the page being restored\n* `detail.cacheMiss` - set `true` if restore was a cache miss\n* `detail.serverResponse` - with cache miss has the response text replaced\n* `detail.item` - with cache hit the cache details that was restored\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:history:restore"
+        },
+        {
           "name": "beforeHistorySave",
           "description": "This event is triggered before the content is saved in the history cache.\n\nYou can modify the contents of the historyElt to remove 3rd party javascript changes so a clean copy of the content can be backed up to the history cache\n\n##### Details\n\n* `detail.path` - the path and query of the page being saved\n* `detail.historyElt` - the history element about to be saved\n\n",
           "doc-url": "https://htmx.org/events/#htmx:beforeHistorySave"
+        },
+        {
+          "name": "before:history:save",
+          "description": "This event is triggered before the content is saved in the history cache.\n\nYou can modify the contents of the historyElt to remove 3rd party javascript changes so a clean copy of the content can be backed up to the history cache\n\n##### Details\n\n* `detail.path` - the path and query of the page being saved\n* `detail.historyElt` - the history element about to be saved\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:history:save"
         },
         {
           "name": "load",
@@ -476,9 +575,19 @@
           "doc-url": "https://htmx.org/events/#htmx:noSSESourceError"
         },
         {
+          "name": "no:ssesource:error",
+          "description": "This event is triggered when an element refers to an SSE event in its trigger, but no parent SSE source has been defined\n\n##### Details\n\n* `detail.elt` - the element with the bad SSE trigger\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:no:ssesource:error"
+        },
+        {
           "name": "oobAfterSwap",
           "description": "This event is triggered as part of an [out of band swap](@/docs.md#oob_swaps) and behaves identically to an [after swap event](#htmx:afterSwap)\n\n##### Details\n\n* `detail.elt` - the swapped in element\n* `detail.shouldSwap` - if the content will be swapped (defaults to `true`)\n* `detail.target` - the target of the swap\n* `detail.fragment` - the response fragment\n\n",
           "doc-url": "https://htmx.org/events/#htmx:oobAfterSwap"
+        },
+        {
+          "name": "oob:after:swap",
+          "description": "This event is triggered as part of an [out of band swap](@/docs.md#oob_swaps) and behaves identically to an [after swap event](#htmx:afterSwap)\n\n##### Details\n\n* `detail.elt` - the swapped in element\n* `detail.shouldSwap` - if the content will be swapped (defaults to `true`)\n* `detail.target` - the target of the swap\n* `detail.fragment` - the response fragment\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:oob:after:swap"
         },
         {
           "name": "oobBeforeSwap",
@@ -486,9 +595,19 @@
           "doc-url": "https://htmx.org/events/#htmx:oobBeforeSwap"
         },
         {
+          "name": "oob:before:swap",
+          "description": "This event is triggered as part of an [out of band swap](@/docs.md#oob_swaps) and behaves identically to a [before swap event](#htmx:beforeSwap)\n\n##### Details\n\n* `detail.elt` - the target of the swap\n* `detail.shouldSwap` - if the content will be swapped (defaults to `true`)\n* `detail.target` - the target of the swap\n* `detail.fragment` - the response fragment\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:oob:before:swap"
+        },
+        {
           "name": "oobErrorNoTarget",
           "description": "This event is triggered when an [out of band swap](@/docs.md#oob_swaps) does not have a corresponding element\nin the DOM to switch with.\n\n##### Details\n\n* `detail.content` - the element with the bad oob `id`\n* `detail.target` - the bad CSS selector\n\n",
           "doc-url": "https://htmx.org/events/#htmx:oobErrorNoTarget"
+        },
+        {
+          "name": "oob:error:no:target",
+          "description": "This event is triggered when an [out of band swap](@/docs.md#oob_swaps) does not have a corresponding element\nin the DOM to switch with.\n\n##### Details\n\n* `detail.content` - the element with the bad oob `id`\n* `detail.target` - the bad CSS selector\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:oob:error:no:target"
         },
         {
           "name": "partialAfterSwap",
@@ -496,9 +615,19 @@
           "doc-url": "https://htmx.org/events/#htmx:partialAfterSwap"
         },
         {
+          "name": "partial:after:swap",
+          "description": "This event is triggered after a [`<hx-partial>`](@/attributes/hx-partial.md) element has been swapped into the DOM. It behaves identically to [`htmx:oobAfterSwap`](#htmx:oobAfterSwap).\n\n##### Details\n\n* `detail.elt` - the swapped in element\n* `detail.shouldSwap` - if the content was swapped (defaults to `true`)\n* `detail.target` - the target of the swap\n* `detail.fragment` - the response fragment\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:partial:after:swap"
+        },
+        {
           "name": "partialBeforeSwap",
           "description": "This event is triggered before a [`<hx-partial>`](@/attributes/hx-partial.md) element is swapped into the DOM. It behaves identically to [`htmx:oobBeforeSwap`](#htmx:oobBeforeSwap). Setting `detail.shouldSwap` to `false` cancels the swap. You may also reassign `detail.target` to redirect the swap to a different element, or replace `detail.fragment` to rewrite the content before it is inserted.\n\n##### Details\n\n* `detail.elt` - the target of the swap\n* `detail.shouldSwap` - if the content will be swapped (defaults to `true`)\n* `detail.target` - the target of the swap\n* `detail.fragment` - the response fragment (may be replaced to rewrite content)\n\n",
           "doc-url": "https://htmx.org/events/#htmx:partialBeforeSwap"
+        },
+        {
+          "name": "partial:before:swap",
+          "description": "This event is triggered before a [`<hx-partial>`](@/attributes/hx-partial.md) element is swapped into the DOM. It behaves identically to [`htmx:oobBeforeSwap`](#htmx:oobBeforeSwap). Setting `detail.shouldSwap` to `false` cancels the swap. You may also reassign `detail.target` to redirect the swap to a different element, or replace `detail.fragment` to rewrite the content before it is inserted.\n\n##### Details\n\n* `detail.elt` - the target of the swap\n* `detail.shouldSwap` - if the content will be swapped (defaults to `true`)\n* `detail.target` - the target of the swap\n* `detail.fragment` - the response fragment (may be replaced to rewrite content)\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:partial:before:swap"
         },
         {
           "name": "partialErrorNoTarget",
@@ -506,14 +635,29 @@
           "doc-url": "https://htmx.org/events/#htmx:partialErrorNoTarget"
         },
         {
+          "name": "partial:error:no:target",
+          "description": "This event is triggered on `document.body` when a [`<hx-partial>`](@/attributes/hx-partial.md) element's `hx-target` selector does not match any element in the current DOM.\n\n##### Details\n\n* `detail.content` - the partial template element with the unresolved target\n* `detail.target` - the CSS selector that could not be resolved\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:partial:error:no:target"
+        },
+        {
           "name": "onLoadError",
           "description": "This event is triggered when an error occurs during the `load` handling of an AJAX call\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.exception` - the exception that occurred\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:onLoadError"
         },
         {
+          "name": "on:load:error",
+          "description": "This event is triggered when an error occurs during the `load` handling of an AJAX call\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.exception` - the exception that occurred\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:on:load:error"
+        },
+        {
           "name": "processTemplate",
           "description": "This event is triggered on `document.body` when a response contains an `<hx-*>` custom tag whose `type` attribute is **not** `partial` — for example `<hx-toast>`, `<hx-notification>`, etc. It gives application code (or extensions) a hook to handle custom `<hx-*>` element types.\n\nThe template element still has its `.content` intact at the time the event fires. It is removed from the fragment immediately after the event returns.\n\nHere is an example that handles a custom `<hx-toast>` tag:\n\n```javascript\nconst listener = htmx.on('htmx:processTemplate', function(evt) {\n  if (evt.detail.type === 'toast') {\n    showToast(evt.detail.template.getAttribute('message'))\n  }\n})\n// later: htmx.off('htmx:processTemplate', listener)\n```\n\n##### Details\n\n* `detail.type` - the tag type, i.e. the part after `hx-` (e.g. `\"toast\"` for `<hx-toast>`)\n* `detail.template` - the `<template>` element representing the custom tag, with `.content` intact\n* `detail.settleInfo` - the current settle info object\n* `detail.sourceElement` - the element that triggered the original request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:processTemplate"
+        },
+        {
+          "name": "process:template",
+          "description": "This event is triggered on `document.body` when a response contains an `<hx-*>` custom tag whose `type` attribute is **not** `partial` — for example `<hx-toast>`, `<hx-notification>`, etc. It gives application code (or extensions) a hook to handle custom `<hx-*>` element types.\n\nThe template element still has its `.content` intact at the time the event fires. It is removed from the fragment immediately after the event returns.\n\nHere is an example that handles a custom `<hx-toast>` tag:\n\n```javascript\nconst listener = htmx.on('htmx:processTemplate', function(evt) {\n  if (evt.detail.type === 'toast') {\n    showToast(evt.detail.template.getAttribute('message'))\n  }\n})\n// later: htmx.off('htmx:processTemplate', listener)\n```\n\n##### Details\n\n* `detail.type` - the tag type, i.e. the part after `hx-` (e.g. `\"toast\"` for `<hx-toast>`)\n* `detail.template` - the `<template>` element representing the custom tag, with `.content` intact\n* `detail.settleInfo` - the current settle info object\n* `detail.sourceElement` - the element that triggered the original request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:process:template"
         },
         {
           "name": "prompt",
@@ -526,9 +670,19 @@
           "doc-url": "https://htmx.org/events/#htmx:beforeHistoryUpdate"
         },
         {
+          "name": "before:history:update",
+          "description": "This event is triggered before a history update is performed. It can be\nused to modify the `path` or `type` used to update the history.\n\n##### Details\n\n* `detail.history` - the `path` and `type` (push, replace) for the history update\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:before:history:update"
+        },
+        {
           "name": "pushedIntoHistory",
           "description": "This event is triggered after a URL has been pushed into history.\n\n##### Details\n\n* `detail.path` - the path and query of the URL that has been pushed into history\n\n",
           "doc-url": "https://htmx.org/events/#htmx:pushedIntoHistory"
+        },
+        {
+          "name": "pushed:into:history",
+          "description": "This event is triggered after a URL has been pushed into history.\n\n##### Details\n\n* `detail.path` - the path and query of the URL that has been pushed into history\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:pushed:into:history"
         },
         {
           "name": "replacedInHistory",
@@ -536,9 +690,19 @@
           "doc-url": "https://htmx.org/events/#htmx:replacedInHistory"
         },
         {
+          "name": "replaced:in:history",
+          "description": "This event is triggered after a URL has been replaced in history.\n\n##### Details\n\n* `detail.path` - the path and query of the URL that has been replaced in history\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:replaced:in:history"
+        },
+        {
           "name": "responseError",
           "description": "This event is triggered when an HTTP error response occurs\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:responseError"
+        },
+        {
+          "name": "response:error",
+          "description": "This event is triggered when an HTTP error response occurs\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:response:error"
         },
         {
           "name": "sendAbort",
@@ -546,9 +710,19 @@
           "doc-url": "https://htmx.org/events/#htmx:sendAbort"
         },
         {
+          "name": "send:abort",
+          "description": "This event is triggered when a request is aborted\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:send:abort"
+        },
+        {
           "name": "sendError",
           "description": "This event is triggered when a network error prevents an HTTP request from occurring\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:sendError"
+        },
+        {
+          "name": "send:error",
+          "description": "This event is triggered when a network error prevents an HTTP request from occurring\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:send:error"
         },
         {
           "name": "sseError",
@@ -556,14 +730,29 @@
           "doc-url": "https://htmx.org/events/#htmx:sseError"
         },
         {
+          "name": "sse:error",
+          "description": "This event is triggered when an error occurs with an SSE source\n\n##### Details\n\n* `detail.elt` - the element with the bad SSE source\n* `detail.error` - the error\n* `detail.source` - the SSE source\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:sse:error"
+        },
+        {
           "name": "swapError",
           "description": "This event is triggered when an error occurs during the swap phase\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
           "doc-url": "https://htmx.org/events/#htmx:swapError"
         },
         {
+          "name": "swap:error",
+          "description": "This event is triggered when an error occurs during the swap phase\n\n##### Details\n\n* `detail.xhr` - the `XMLHttpRequest`\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the target of the request\n* `detail.requestConfig` - the configuration of the AJAX request\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:swap:error"
+        },
+        {
           "name": "targetError",
           "description": "This event is triggered when a bad selector is used for a [`hx-target`](@/attributes/hx-target.md) attribute (e.g. an\nelement ID without a preceding `#`)\n\n##### Details\n\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the bad CSS selector\n\n",
           "doc-url": "https://htmx.org/events/#htmx:targetError"
+        },
+        {
+          "name": "target:error",
+          "description": "This event is triggered when a bad selector is used for a [`hx-target`](@/attributes/hx-target.md) attribute (e.g. an\nelement ID without a preceding `#`)\n\n##### Details\n\n* `detail.elt` - the element that triggered the request\n* `detail.target` - the bad CSS selector\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:target:error"
         },
         {
           "name": "timeout",
@@ -579,6 +768,11 @@
           "name": "validateUrl",
           "description": "This event is triggered before a request is made, allowing you to validate the URL that htmx is going to request.  If\n`preventDefault()` is invoked on the event, the request will not be made.\n\n```javascript\ndocument.body.addEventListener('htmx:validateUrl', function (evt) {\n  // only allow requests to the current server as well as myserver.com\n  if (!evt.detail.sameHost && evt.detail.url.hostname !== \"myserver.com\") {\n    evt.preventDefault();\n  }\n});\n```\n\n##### Details\n\n* `detail.elt` - the element that triggered the request\n* `detail.url` - the URL Object representing the URL that a request will be sent to.\n* `detail.sameHost` - will be `true` if the request is to the same host as the document\n\n",
           "doc-url": "https://htmx.org/events/#htmx:validateUrl"
+        },
+        {
+          "name": "validate:url",
+          "description": "This event is triggered before a request is made, allowing you to validate the URL that htmx is going to request.  If\n`preventDefault()` is invoked on the event, the request will not be made.\n\n```javascript\ndocument.body.addEventListener('htmx:validateUrl', function (evt) {\n  // only allow requests to the current server as well as myserver.com\n  if (!evt.detail.sameHost && evt.detail.url.hostname !== \"myserver.com\") {\n    evt.preventDefault();\n  }\n});\n```\n\n##### Details\n\n* `detail.elt` - the element that triggered the request\n* `detail.url` - the URL Object representing the URL that a request will be sent to.\n* `detail.sameHost` - will be `true` if the request is to the same host as the document\n\n",
+          "doc-url": "https://htmx.org/events/#htmx:validate:url"
         },
         {
           "name": "validation:validate",
