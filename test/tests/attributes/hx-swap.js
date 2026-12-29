@@ -8,6 +8,16 @@ describe('hx-swap modifiers', function() {
         cleanupTest()
     })
 
+    it('delete swap with a missing hx-target leaves the source element in place', async function () {
+        mockResponse('GET', '/test', '')
+        let div = createProcessedHTML('<div><button hx-get="/test" hx-target="#does-not-exist" hx-swap="delete">Delete</button></div>');
+        let button = div.querySelector('button')
+        button.click()
+        await forRequest()
+        assert.isTrue(button.isConnected)
+        assert.equal(div.querySelector('button'), button)
+    })
+
     it('properly parses various swap specifications', function() {
         assert.equal(htmx.__parseSwapSpec('innerHTML').style, 'innerHTML')
         assert.equal(htmx.__parseSwapSpec('innerHTML').swap, undefined)

@@ -1346,10 +1346,21 @@ var htmx = (() => {
                 if (this.__isBoosted(ctx.sourceElement)) {
                     swapSpec.show ||= 'top';
                 }
+                // ctx.target is already resolved; it is undefined when hx-target
+                // named an element that does not exist. Re-resolving that
+                // undefined would fall back to the source element and swap
+                // (or delete) it, so only resolve an explicit swap target
+                // or an HX-Retarget selector string here.
+                let target = swapSpec.target
+                    ? this.__resolveTarget(ctx.sourceElement || document.body, swapSpec.target)
+                    : ctx.target;
+                if (typeof target === 'string') {
+                    target = this.__resolveTarget(ctx.sourceElement || document.body, target);
+                }
                 let mainSwap = {
                     type: 'main',
                     fragment,
-                    target: this.__resolveTarget(ctx.sourceElement || document.body, swapSpec.target || ctx.target),
+                    target,
                     swapSpec,
                     sourceElement: ctx.sourceElement,
                     transition: ctx.transition && swapSpec.transition !== false
