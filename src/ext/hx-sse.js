@@ -1,5 +1,6 @@
 (() => {
     let api;
+    const connectRequest = Symbol();
 
     // ========================================
     // HELPERS
@@ -115,7 +116,7 @@
 
     // Starts streaming from a response. Handles reconnection by re-fetching
     // with the saved request context (no full pipeline re-run).
-    async function handleSSEResponse(ctx, releaseRequest) {
+    async function handleSSEResponse(ctx, releaseRequest, failure) {
         let element = ctx.sourceElement;
         let config = getConfig(element);
         let reconnectRequested = false;
@@ -168,20 +169,24 @@
             connection.visibilityHandler = visibilityHandler;
         }
 
-        connection.cancelled = false;
-        if (!api.triggerHtmxEvent(element, 'htmx:sse:before:connection', {connection}) || connection.cancelled) {
-            cleanup(element, 'cancelled');
-            return;
-        }
-
-        connection.status = ctx.response.status;
-        api.triggerHtmxEvent(element, 'htmx:sse:after:connection', {connection});
-
-        let currentResponse = ctx.response.raw;
-
         try {
+            connection.cancelled = false;
+            if (!api.triggerHtmxEvent(element, 'htmx:sse:before:connection', {connection}) || connection.cancelled) {
+                closeReason = 'cancelled';
+                return;
+            }
+
+            let currentResponse = ctx.response?.raw;
+            if (failure) {
+                api.triggerHtmxEvent(element, 'htmx:sse:error', {connection, ...failure});
+                connection.attempt = 1;
+            } else {
+                connection.status = currentResponse.status;
+                api.triggerHtmxEvent(element, 'htmx:sse:after:connection', {connection});
+            }
+
             while (element.isConnected) {
-                // Reconnection (not on first iteration, we already have the response)
+                // A working initial response skips the reconnect path.
                 if (connection.attempt > 0) {
                     // Wait while paused (tab backgrounded with pauseOnBackground)
                     if (paused) {
@@ -215,7 +220,7 @@
                         setTimeout(r, delay);
                     });
                     connection.delayCanceller = null;
-                    if (!element.isConnected) break;
+                    if (!element.isConnected || element._htmx?.sse !== connection) break;
 
                     // Re-fetch using saved request context (no full pipeline re-run)
                     let ac = new AbortController();
@@ -251,6 +256,14 @@
                         continue;
                     }
 
+                    if (failure) {
+                        ctx.response = {
+                            raw: currentResponse,
+                            status: currentResponse.status,
+                            headers: currentResponse.headers
+                        };
+                        failure = null;
+                    }
                     connection.status = currentResponse.status;
                     api.triggerHtmxEvent(element, 'htmx:sse:after:connection', {connection});
                     connection.attempt = 0;
@@ -325,7 +338,9 @@
             }
         } finally {
             release();  // Always release when stream ends
-            cleanup(element, closeReason ?? (element.isConnected ? 'ended' : 'removed'));
+            if (element._htmx?.sse === connection) {
+                cleanup(element, closeReason ?? (element.isConnected ? 'ended' : 'removed'));
+            }
         }
     }
 
@@ -341,7 +356,7 @@
         let hxTrigger = api.attributeValue(element, 'hx-trigger') || 'load';
         api.onTrigger(element, hxTrigger, () => {
             if (element._htmx?.sse) return; // prevent duplicate connections
-            htmx.ajax('GET', connectUrl, {source: element, timeout: getConfig(element).connectTimeout});
+            htmx.ajax('GET', connectUrl, {source: element, timeout: getConfig(element).connectTimeout, [connectRequest]: true});
         });
     }
 
@@ -367,6 +382,18 @@
     // EXTENSION REGISTRATION
     // ========================================
 
+    function startStream(ctx, failure) {
+        clearTimeout(ctx.requestTimeout);
+        let releaseRequest;
+        ctx.extensionPromise = new Promise(resolve => releaseRequest = resolve);
+        handleSSEResponse(ctx, releaseRequest, failure).catch(error => {
+            // An aborted stream is a normal end.
+            if (error.name !== 'AbortError') {
+                api.triggerHtmxEvent(ctx.sourceElement, 'htmx:sse:error', {error, url: ctx.request.action});
+            }
+        });
+    }
+
     htmx.registerExtension('sse', {
         init: (internalAPI) => {
             api = internalAPI;
@@ -381,20 +408,24 @@
         // Intercept SSE responses before core consumes the body
         htmx_before_response: (element, detail) => {
             let ctx = detail.ctx;
+            if (!ctx.response.raw.ok && ctx[connectRequest] && getConfig(element).reconnect) {
+                const status = ctx.response.status;
+                ctx.response.raw.body?.cancel?.().catch(() => {});
+                startStream(ctx, {error: new Error(`SSE connect failed with status ${status}`), status});
+                return false;
+            }
             let contentType = ctx.response.raw.headers.get('Content-Type');
             if (!contentType?.includes('text/event-stream')) return;
 
             // Take over streaming; use extensionPromise to hold the request open
-            clearTimeout(ctx.requestTimeout);
-            let releaseRequest;
-            ctx.extensionPromise = new Promise(resolve => releaseRequest = resolve);
-            handleSSEResponse(ctx, releaseRequest).catch(e => {
-                // an aborted stream is a normal end, not an error
-                if (e.name !== 'AbortError') {
-                    api.triggerHtmxEvent(element, 'htmx:sse:error', {error: e, url: ctx.request.action});
-                }
-            });
+            startStream(ctx);
             return false;
+        },
+
+        htmx_error: (element, {ctx, error}) => {
+            if (ctx?.[connectRequest] && !ctx.response && getConfig(element).reconnect) {
+                startStream(ctx, {error});
+            }
         },
 
         htmx_after_process: (element) => {
