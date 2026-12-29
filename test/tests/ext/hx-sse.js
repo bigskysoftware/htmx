@@ -87,6 +87,19 @@ describe('hx-sse SSE extension', function() {
         });
     }
 
+    it('releases an initial failed SSE request when the connection is cancelled', async function() {
+        mockResponse('GET', '/cancelled-sse', 'Service unavailable', {status: 503});
+        onDoc('htmx:sse:before:connection', event => event.preventDefault());
+        const closed = waitForEvent('htmx:sse:close', 1000);
+        const finished = forRequest(1000);
+        createProcessedHTML('<div hx-sse:connect="/cancelled-sse" hx-config="sse.releaseOn:end">Waiting</div>');
+
+        assert.equal((await closed)?.detail.reason, 'cancelled');
+        assert.isNotNull(await finished);
+        assert.equal(fetchMock.getCalls().length, 1);
+        assertTextContentIs('[hx-sse\\:connect]', 'Waiting');
+    });
+
     it('does not retry an initial SSE failure after the source is removed', async function() {
         const url = '/removed-sse';
         mockResponse('GET', url, 'Service unavailable', {status: 503});

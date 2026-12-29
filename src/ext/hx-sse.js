@@ -169,13 +169,13 @@
             connection.visibilityHandler = visibilityHandler;
         }
 
-        connection.cancelled = false;
-        if (!api.triggerHtmxEvent(element, 'htmx:sse:before:connection', {connection}) || connection.cancelled) {
-            cleanup(element, 'cancelled');
-            return;
-        }
-
         try {
+            connection.cancelled = false;
+            if (!api.triggerHtmxEvent(element, 'htmx:sse:before:connection', {connection}) || connection.cancelled) {
+                closeReason = 'cancelled';
+                return;
+            }
+
             let currentResponse = ctx.response?.raw;
             if (failure) {
                 api.triggerHtmxEvent(element, 'htmx:sse:error', {connection, ...failure});
