@@ -2239,7 +2239,7 @@ var htmx = (function() {
           bracketCount++
         }
         if (isPossibleRelativeReference(token, last, paramName)) {
-          conditionalSource += '((' + paramName + '.' + token + ') ? (' + paramName + '.' + token + ') : (window.' + token + '))'
+          conditionalSource += '((' + paramName + '.' + token + ' != null) ? (' + paramName + '.' + token + ') : (window.' + token + '))'
         } else {
           conditionalSource = conditionalSource + token
         }

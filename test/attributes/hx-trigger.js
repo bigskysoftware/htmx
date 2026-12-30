@@ -463,6 +463,36 @@ describe('hx-trigger attribute', function() {
     }
   })
 
+  it('event filter handles zero-valued event properties', function() {
+    this.server.respondWith('GET', '/test', 'Called!')
+    var div = make('<div hx-get="/test" hx-trigger="mousedown[button===0]">Not Called</div>')
+    div.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }))
+    this.server.respond()
+    div.innerHTML.should.equal('Not Called')
+    div.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+    this.server.respond()
+    div.innerHTML.should.equal('Called!')
+  })
+
+  it('event filter uses false event properties before global fallback', function() {
+    try {
+      window.foo = true
+      this.server.respondWith('GET', '/test', 'Called!')
+      var div = make('<div hx-get="/test" hx-trigger="evt[foo]">Not Called</div>')
+      var event = htmx._('makeEvent')('evt')
+      event.foo = false
+      div.dispatchEvent(event)
+      this.server.respond()
+      div.innerHTML.should.equal('Not Called')
+      event.foo = true
+      div.dispatchEvent(event)
+      this.server.respond()
+      div.innerHTML.should.equal('Called!')
+    } finally {
+      delete window.foo
+    }
+  })
+
   it('can filter polling', function(complete) {
     this.server.respondWith('GET', '/test', 'Called!')
     window.foo = false
