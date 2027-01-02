@@ -121,6 +121,14 @@ await htmx.ajax('POST', '/messages', {
 
 The source provides inherited htmx attributes, form values, and the element used for lifecycle events. An unmatched source selector rejects the returned promise.
 
+Without `source`, htmx uses `document.body` as the source, even when you pass a `target`. This means:
+
+- inherited htmx attributes are read from `<body>`, not from the target
+- no request indicator is shown, unless `<body>` has `hx-indicator`
+- the calls share the `<body>` request queue. With the default `queue first`, one request runs, one waits, and further calls are dropped until the queue has room
+
+Pass `source` to avoid this, for example by setting it to the same element as `target`.
+
 If `target` is omitted, the source becomes the default target.
 
 ## Control the Swap
